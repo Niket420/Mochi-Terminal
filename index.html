@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mochi Terminal</title>
+<link rel="stylesheet" href="node_modules/@xterm/xterm/css/xterm.css">
 <style>
   :root { --bg:#14112b; --fg:#ece9ff; --accent:#ff8fc7; --dir:#8be9fd; --err:#ff6b6b; --dim:.55; }
   * { box-sizing:border-box; margin:0; padding:0; }
@@ -19,18 +20,15 @@
   #wall, #shade { position:absolute; inset:0; }
   #wall { background-size:cover; background-position:center; }
   #shade { background:var(--bg); opacity:var(--dim); }
-  #screen { position:relative; height:100%; overflow-y:auto; padding:40px 20px 20px; cursor:text; }
-  .row { white-space:pre-wrap; word-break:break-all; }
-  .prompt { color:var(--accent); }
-  .dir { color:var(--dir); }
-  .err { color:var(--err); }
-  #type { position:absolute; opacity:0; pointer-events:none; }
+  #screen { position:absolute; inset:30px 12px 10px 16px; }
+  .xterm .xterm-viewport, .xterm .xterm-scrollable-element { background:transparent !important; }
+  #toast { position:absolute; right:12px; bottom:12px; padding:6px 12px; border-radius:8px; background:var(--bg); border:1px solid var(--err); font-size:13px; }
+  #toast:empty { display:none; }
 
-  /* cursor: a thin bar marks the exact position, the pet sits on top of it */
-  #caret { position:relative; display:inline-block; width:0; height:1.2em; vertical-align:text-bottom; }
-  #caret::after { content:""; position:absolute; left:0; bottom:0; width:1ch; height:2px; background:var(--accent); }
+  /* the buddy follows the terminal's cursor */
+  #caret { position:absolute; z-index:5; width:0; pointer-events:none; }
+  #caret.over #pet { opacity:.4; }
   #pet { position:absolute; left:1px; bottom:1px; width:28px; height:30px; pointer-events:none; }
-  #caret:has(+ #after:not(:empty)) #pet { opacity:.4; }
   #pet > * { width:100%; height:100%; overflow:visible; transform-origin:50% 100%; animation:breathe 2s ease-in-out infinite; }
   #pet .face { display:none; }
   #pet[data-mood=idle] .idle, #pet[data-mood=typing] .typing, #pet[data-mood=happy] .happy,
@@ -84,11 +82,9 @@
 <main id="term">
   <div id="wall"></div>
   <div id="shade"></div>
-  <div id="screen">
-    <div id="log"></div>
-    <div class="row"><span class="prompt">❯</span> <span class="dir">~</span> <span id="before"></span><span id="caret"><span id="pet" data-mood="idle"></span></span><span id="after"></span></div>
-  </div>
-  <input id="type" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Terminal input">
+  <div id="screen"></div>
+  <div id="caret"><span id="pet" data-mood="idle"></span></div>
+  <div id="toast" role="status"></div>
 </main>
 
 <dialog id="eyes">
@@ -99,6 +95,8 @@
   <form method="dialog"><button>Skip</button></form>
 </dialog>
 
+<script src="node_modules/@xterm/xterm/lib/xterm.js"></script>
+<script src="node_modules/@xterm/addon-fit/lib/addon-fit.js"></script>
 <script src="sounds.js"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -143,10 +141,17 @@ const buddies = {
 const saved = (() => { try { return JSON.parse(localStorage.mochi); } catch { return {}; } })();
 const state = { theme:'Midnight', scene:'Starry night', buddy:'Neko', dim:45, sound:'Mechanical', volume:60, image:null, pet:null, ...saved };
 
+const term = new Terminal({
+  allowTransparency:true, cursorBlink:false, cursorStyle:'underline', scrollback:5000,
+  fontFamily:'Menlo, Consolas, monospace', fontSize:14, lineHeight:1.35,
+});
+
 function apply() {
   $('pet').classList.toggle('custom', state.buddy === 'My buddy' && !!state.pet);
   for (const [k, v] of Object.entries(themes[state.theme])) document.documentElement.style.setProperty('--' + k, v);
   document.documentElement.style.setProperty('--dim', state.dim / 100);
+  const t = themes[state.theme];
+  term.options.theme = { background:'#00000000', foreground:t.fg, cursor:t.accent, selectionBackground:t.accent + '55' };
   $('wall').style.backgroundImage = state.scene === 'My image' && state.image ? `url("${state.image}")` : scenes[state.scene];
   if (state.buddy === 'My buddy' && state.pet) {
     showCustom();
@@ -234,7 +239,7 @@ options('scene', [...Object.keys(scenes), ...(state.image ? ['My image'] : [])])
 options('sound', Object.keys(sounds));
 options('buddy', [...Object.keys(buddies), ...(state.pet ? ['My buddy'] : [])]);
 for (const k of ['theme','scene','buddy','sound','volume','dim']) $(k).oninput = e => { state[k] = e.target.value; apply(); };
-$('sound').onchange = () => { play('enter'); input.focus(); };
+$('sound').onchange = () => { play('enter'); term.focus(); };
 $('upload').onclick = () => $('file').click();
 $('file').onchange = e => {
   const file = e.target.files[0];
@@ -370,7 +375,7 @@ $('preview').onclick = async e => {
   Object.assign(state, { eyes, eyeSize, lid:await lidColour(state.pet, eyes, eyeSize) });
   apply();
 };
-$('eyes').onclose = () => input.focus();
+$('eyes').onclose = () => term.focus();
 
 // hand-drawn outline: keep only what is inside it
 let outline = null;
@@ -420,16 +425,16 @@ async function useBuddy(file) {
   } catch (e) {
     print(e.name === 'Error' ? e.message : "Couldn't read that image.", 'err');
   }
-  input.focus();
+  term.focus();
 }
 $('uploadBuddy').onclick = () => $('buddyFile').click();
 $('buddyFile').onchange = e => { if (e.target.files[0]) useBuddy(e.target.files[0]); e.target.value = ''; };
 
-function print(text, cls = '') {
-  const row = document.createElement('div');
-  row.className = 'row ' + cls;
-  row.textContent = text;
-  $('log').append(row);
+let toastTimer;
+function print(text) {
+  $('toast').textContent = text;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $('toast').textContent = '', 5000);
 }
 
 let moodTimer, sleepTimer;
@@ -440,71 +445,54 @@ function mood(name, ms) {
   if (name === 'idle') sleepTimer = setTimeout(() => mood('sleep'), 12000);
 }
 
-// pretend shell, just enough to try the UI
-const commands = {
-  help:   () => 'Commands: help, ls, date, whoami, echo <text>, theme <name>, clear',
-  ls:     () => 'projects/   music/   notes.txt',
-  date:   () => new Date().toString(),
-  whoami: () => 'you, the coolest dev in the room',
-  echo:   args => args.join(' '),
-  theme:  ([name = '']) => {
-    const found = Object.keys(themes).find(t => t.toLowerCase() === name.toLowerCase());
-    if (!found) throw new Error('themes: ' + Object.keys(themes).join(', '));
-    state.theme = found; apply(); return 'theme set to ' + found;
-  },
-  clear:  () => $('log').replaceChildren(),
-};
+// the real terminal
+const fit = new FitAddon.FitAddon();
+term.loadAddon(fit);
+term.open($('screen'));
+fit.fit();
 
-const history = [];
-let at = 0;
-function run(line) {
-  const row = document.createElement('div');
-  row.className = 'row';
-  row.innerHTML = '<span class="prompt">❯</span> <span class="dir">~</span> ';
-  row.append(line);
-  $('log').append(row);
-  const [name, ...args] = line.trim().split(/\s+/);
-  if (!name) return mood('idle');
-  history.push(line); at = history.length;
-  try {
-    if (!Object.hasOwn(commands, name)) throw new Error(`command not found: ${name}`);
-    const out = commands[name](args);
-    if (out) print(out);
-    mood('happy', 1100);
-  } catch (e) {
-    print(e.message, 'err');
-    mood('sad', 1600);
-  }
+function follow() {
+  const screen = $('screen').querySelector('.xterm-screen').getBoundingClientRect();
+  const box = $('term').getBoundingClientRect();
+  const buffer = term.buffer.active;
+  const row = buffer.baseY + buffer.cursorY - buffer.viewportY;
+  const cellW = screen.width / term.cols, cellH = screen.height / term.rows;
+  const caret = $('caret');
+  // hidden when scrolled away, or when a full-screen program hides its cursor
+  caret.hidden = row >= term.rows || !!term._core.coreService?.isCursorHidden;
+  Object.assign(caret.style, {
+    left:screen.x - box.x + buffer.cursorX * cellW + 'px',
+    top:screen.y - box.y + row * cellH + 'px',
+    height:cellH + 'px',
+  });
+  const line = buffer.getLine(buffer.baseY + buffer.cursorY)?.translateToString(true) ?? '';
+  caret.classList.toggle('over', line.length > buffer.cursorX);
 }
+term.onRender(follow);
+term.onCursorMove(follow);
+term.onScroll(follow);
+term.onResize(({ cols, rows }) => shell.resize(cols, rows));
+new ResizeObserver(() => { fit.fit(); follow(); }).observe($('term'));
 
-const input = $('type');
-function draw() {
-  const i = input.selectionStart;
-  $('before').textContent = input.value.slice(0, i);
-  $('after').textContent = input.value.slice(i);
-  $('screen').scrollTop = $('screen').scrollHeight;
-}
-input.oninput = () => { mood('typing', 500); draw(); };
-input.onkeydown = e => {
-  if (e.isComposing) return;
-  if (e.key === 'Enter') play('enter');
-  else if ((e.key.length === 1 || e.key === 'Backspace') && !e.metaKey && !e.ctrlKey) play('key');
-  if (e.key === 'Enter') { run(input.value); input.value = ''; }
-  else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
-    e.preventDefault();
-    at = Math.max(0, Math.min(history.length, at + (e.key === 'ArrowUp' ? -1 : 1)));
-    input.value = history[at] ?? '';
-  }
-  setTimeout(draw);
-};
-input.onkeyup = draw;
-$('screen').onclick = () => { if (!String(getSelection())) input.focus({ preventScroll:true }); };
+term.onData(data => shell.write(data));
+term.onKey(({ domEvent:e }) => {
+  play(e.key === 'Enter' ? 'enter' : 'key');
+  mood('typing', 500);
+});
+term.parser.registerOscHandler(133, data => {             // sent by shell/.zshrc when a command ends
+  const [kind, code] = data.split(';');
+  if (kind === 'D') code === '0' ? mood('happy', 1100) : mood('sad', 1600);
+  return true;
+});
+
+for (const k of ['theme','scene','buddy']) $(k).onchange = () => term.focus();
 
 apply();
-print('Welcome to Mochi Terminal ✨  Type "help" to start.');
-print('Gunshot sounds by Vincent Sevedge (CC BY 3.0), keys by unicae games (CC0).');
+term.writeln('\x1b[2mMochi Terminal ✨  keys: unicae games (CC0) · gunshots: Vincent Sevedge (CC BY 3.0)\x1b[0m');
+shell.onData(data => term.write(data));
+shell.start(term.cols, term.rows);
 mood('idle');
-input.focus();
+term.focus();
 </script>
 </body>
 </html>

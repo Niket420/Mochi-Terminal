@@ -1,0 +1,40 @@
+{
+  "name": "mochi-terminal",
+  "productName": "Mochi Terminal",
+  "version": "0.1.0",
+  "description": "A terminal with a buddy for a cursor",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --mac",
+    "postinstall": "install-electron && chmod +x node_modules/node-pty/prebuilds/darwin-*/spawn-helper"
+  },
+  "build": {
+    "appId": "app.mochi.terminal",
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "sounds.js",
+      "CREDITS.md",
+      "shell/**"
+    ],
+    "asarUnpack": [
+      "shell/**",
+      "node_modules/node-pty/**"
+    ],
+    "mac": {
+      "target": "dmg",
+      "category": "public.app-category.developer-tools"
+    }
+  },
+  "dependencies": {
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0",
+    "node-pty": "^1.1.0"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  }
+}
