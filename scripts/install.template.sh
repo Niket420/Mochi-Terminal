@@ -10,9 +10,12 @@ main() {
   [[ $(uname -s) == Darwin && $(sysctl -n hw.optional.arm64 2>/dev/null) == 1 ]] ||
     { echo "Mochi Terminal needs a Mac with Apple Silicon (M1 or newer)." >&2; exit 1; }
 
+  [[ $(sw_vers -productVersion | cut -d. -f1) -ge 13 ]] ||
+    { echo "Mochi Terminal needs macOS 13 or later." >&2; exit 1; }
+
   local dir="${MOCHI_DIR:-/Applications}"
-  [[ -w $dir ]] || dir="$HOME/Applications"
-  mkdir -p "$dir"
+  mkdir -p "$dir" 2>/dev/null || true
+  if [[ ! -w $dir ]]; then dir="$HOME/Applications"; mkdir -p "$dir"; fi
 
   tmp=$(mktemp -d)
   trap 'rm -rf "$tmp"' EXIT

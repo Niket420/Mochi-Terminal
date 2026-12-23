@@ -2,17 +2,19 @@
 
 A terminal with themes, backgrounds, typing sounds and a buddy for a cursor.
 
-## Run from source (Mac)
-    npm install
-    npm start
+## Requirements
+Apple Silicon Mac, macOS 13+, Xcode Command Line Tools (`xcode-select --install`), Node.
 
-## Build the app
-    npm run dist      # creates dist/*.dmg for this Mac's chip
+## Commands
+    npm install
+    npm start                              # build and open the app
+    npm run dist                           # build dist/Mochi-Terminal-arm64.zip
+    npm run site -- https://your-domain    # then upload site/
 
 ## How it fits together
-- `main.js` runs your shell (node-pty)
-- `preload.js` is the only link between the shell and the window
+- `native/main.swift` is the Mac window and runs your shell
 - `index.html` draws the terminal (xterm.js), buddy, themes and sounds
 - `shell/` tells the app whether each zsh command succeeded
+- `scripts/web-shell.js` is the practice shell for the website demo
 
 Sound credits are in `CREDITS.md`.

@@ -27,11 +27,12 @@
   button { font:inherit; font-size:14px; cursor:pointer; }
   .install button { padding:7px 16px; border:0; border-radius:6px; background:#f4f1ea; color:var(--ink); }
   .note { margin-top:12px; font-size:14px; color:var(--soft); }
-  figure { margin-top:64px; }
-  figure img { display:block; width:100%; height:auto; aspect-ratio:1600/1040; border-radius:12px; box-shadow:0 30px 60px -30px #18151f80; }
-  .tabs { display:flex; flex-wrap:wrap; justify-content:center; gap:4px; margin-top:20px; }
-  .tabs button { padding:5px 16px; border:1px solid transparent; border-radius:99px; background:none; color:var(--soft); }
-  .tabs button[aria-pressed=true] { border-color:var(--ink); color:var(--ink); }
+  .demo { margin-top:64px; }
+  iframe { display:block; width:100%; height:520px; border:0; border-radius:12px; background:#14112b; box-shadow:0 30px 60px -30px #18151f80; }
+  .demo .note { text-align:center; margin-top:18px; }
+  .tabs { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-top:12px; }
+  .tabs button { padding:4px 14px; border:1px solid var(--line); border-radius:99px; background:none; font:13px/1.8 ui-monospace, Menlo, monospace; }
+  .tabs button:hover { border-color:var(--ink); }
   section { display:grid; grid-template-columns:1fr 2fr; gap:32px; margin-top:104px; padding-top:32px; border-top:1px solid var(--line); }
   dl > div { display:grid; grid-template-columns:150px 1fr; gap:20px; padding:16px 0; border-bottom:1px solid var(--line); }
   dl > div:first-child { padding-top:0; }
@@ -53,7 +54,7 @@
 <div class="wrap">
   <nav>
     <img src="assets/icon.png" alt=""><b>Mochi Terminal</b>
-    <a href="#features">Features</a><a href="#install">Installing</a>
+    <a href="#try">Try it</a><a href="#features">Features</a><a href="#install">Installing</a>
   </nav>
 
   <header>
@@ -63,18 +64,21 @@
       <code id="cmd">curl -fsSL https://your-domain/install.sh | bash</code>
       <button id="copy" type="button">Copy</button>
     </div>
-    <p class="note">Free. For Macs with Apple Silicon (M1 or newer). Paste into Terminal and press Return.</p>
+    <p class="note">Free, and only about 1.3 MB. For Apple Silicon Macs (M1 or newer) on macOS 13 or later. Paste into Terminal and press Return.</p>
   </header>
 
-  <figure>
-    <img id="shot" src="assets/midnight.jpg" alt="Mochi Terminal in the Midnight theme, with a cat companion beside the cursor">
-    <div class="tabs" role="group" aria-label="Preview a theme">
-      <button type="button" data-shot="midnight" aria-pressed="true">Midnight</button>
-      <button type="button" data-shot="sakura" aria-pressed="false">Sakura</button>
-      <button type="button" data-shot="sunset" aria-pressed="false">Sunset</button>
-      <button type="button" data-shot="matcha" aria-pressed="false">Matcha</button>
+  <div class="demo" id="try">
+    <iframe id="demo" src="demo/index.html" title="Interactive Mochi Terminal demo"></iframe>
+    <p class="note">Click inside and type, or try one of these. It's a practice shell and can't touch your computer.</p>
+    <div class="tabs">
+      <button type="button">theme sakura</button>
+      <button type="button">background sunset</button>
+      <button type="button">buddy shinobi</button>
+      <button type="button">sound machine gun</button>
+      <button type="button">sound mechanical</button>
+      <button type="button">help</button>
     </div>
-  </figure>
+  </div>
 
   <section id="features">
     <h2>What's inside</h2>
@@ -113,11 +117,10 @@ copy.onclick = async () => {
   catch { getSelection().selectAllChildren(cmd); copy.textContent = 'Press ⌘C'; }
   setTimeout(() => copy.textContent = 'Copy', 2000);
 };
-for (const tab of document.querySelectorAll('[data-shot]')) tab.onclick = () => {
-  const shot = document.getElementById('shot');
-  shot.src = `assets/${tab.dataset.shot}.jpg`;
-  shot.alt = `Mochi Terminal in the ${tab.textContent} theme`;
-  for (const other of document.querySelectorAll('[data-shot]')) other.setAttribute('aria-pressed', other === tab);
+for (const button of document.querySelectorAll('.tabs button')) button.onclick = () => {
+  const demo = document.getElementById('demo');
+  demo.focus({ preventScroll:true });
+  demo.contentWindow.postMessage({ run:button.textContent }, '*');
 };
 </script>
 </body>
