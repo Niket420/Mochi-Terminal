@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mochi Terminal</title>
+<style>
+  :root { --bg:#14112b; --fg:#ece9ff; --accent:#ff8fc7; --dir:#8be9fd; --err:#ff6b6b; --dim:.55; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { height:100vh; display:flex; flex-direction:column; gap:12px; padding:16px;
+         background:#08070f; color:var(--fg); font:15px/1.6 Menlo, Consolas, monospace; }
+  header { display:flex; flex-wrap:wrap; gap:14px; align-items:center; font-size:13px; }
+  header b { color:var(--accent); margin-right:auto; }
+  select, button, input[type=range] { accent-color:var(--accent); }
+  select, button { font:inherit; color:var(--fg); background:var(--bg); border:1px solid var(--accent);
+                   border-radius:8px; padding:3px 10px; cursor:pointer; }
+  #term { position:relative; flex:1; min-height:0; border-radius:14px; overflow:hidden;
+          border:1px solid color-mix(in srgb, var(--accent) 45%, transparent); background:var(--bg); }
+  #wall, #shade { position:absolute; inset:0; }
+  #wall { background-size:cover; background-position:center; }
+  #shade { background:var(--bg); opacity:var(--dim); }
+  #screen { position:relative; height:100%; overflow-y:auto; padding:40px 20px 20px; cursor:text; }
+  .row { white-space:pre-wrap; word-break:break-all; }
+  .prompt { color:var(--accent); }
+  .dir { color:var(--dir); }
+  .err { color:var(--err); }
+  #type { position:absolute; opacity:0; pointer-events:none; }
+
+  /* cursor: a thin bar marks the exact position, the pet sits on top of it */
+  #caret { position:relative; display:inline-block; width:0; height:1.2em; vertical-align:text-bottom; }
+  #caret::after { content:""; position:absolute; left:0; bottom:0; width:1ch; height:2px; background:var(--accent); }
+  #pet { position:absolute; left:1px; bottom:1px; width:28px; height:30px; pointer-events:none; }
+  #caret:has(+ #after:not(:empty)) #pet { opacity:.4; }
+  #pet svg { width:100%; height:100%; overflow:visible; transform-origin:50% 100%; animation:breathe 2s ease-in-out infinite; }
+  #pet .face { display:none; }
+  #pet[data-mood=idle] .idle, #pet[data-mood=typing] .typing, #pet[data-mood=happy] .happy,
+  #pet[data-mood=sad] .sad, #pet[data-mood=sleep] .sleep { display:inline; }
+  #pet[data-mood=typing] svg { animation:hop .18s linear infinite; }
+  #pet[data-mood=happy]  svg { animation:jump .5s ease-out 2; }
+  #pet[data-mood=sad]    svg { animation:shake .25s linear 3; }
+  #pet[data-mood=sleep]  svg { animation-duration:4s; }
+  .idle .eyes { transform-origin:16px 19px; animation:blink 4s infinite; }
+  @keyframes breathe { 50% { transform:scaleY(.94); } }
+  @keyframes hop { 50% { transform:translateY(-3px); } }
+  @keyframes jump { 50% { transform:translateY(-12px); } }
+  @keyframes shake { 25% { transform:translateX(-3px); } 75% { transform:translateX(3px); } }
+  @keyframes blink { 0%,92%,100% { transform:scaleY(1); } 96% { transform:scaleY(.1); } }
+</style>
+</head>
+<body>
+<header>
+  <b>🍡 Mochi Terminal</b>
+  <label>Theme <select id="theme"></select></label>
+  <label>Scene <select id="scene"></select></label>
+  <label>Buddy <select id="buddy"></select></label>
+  <label>Dim <input id="dim" type="range" min="0" max="95"></label>
+  <button id="upload">Your own image…</button>
+  <input id="file" type="file" accept="image/*" hidden>
+</header>
+
+<main id="term">
+  <div id="wall"></div>
+  <div id="shade"></div>
+  <div id="screen">
+    <div id="log"></div>
+    <div class="row"><span class="prompt">❯</span> <span class="dir">~</span> <span id="before"></span><span id="caret"><span id="pet" data-mood="idle"></span></span><span id="after"></span></div>
+  </div>
+  <input id="type" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Terminal input">
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+
+const themes = {
+  Sakura:   { bg:'#2a1426', fg:'#ffeaf4', accent:'#ff8fc7', dir:'#ffd1a8' },
+  Midnight: { bg:'#14112b', fg:'#ece9ff', accent:'#a48bff', dir:'#8be9fd' },
+  Matcha:   { bg:'#12231a', fg:'#eafbe9', accent:'#a6e36e', dir:'#f4e27a' },
+  Sunset:   { bg:'#2b1512', fg:'#fff0e6', accent:'#ff9e5e', dir:'#ffd666' },
+  Ocean:    { bg:'#08202e', fg:'#e3f8ff', accent:'#4fd6e8', dir:'#9db8ff' },
+};
+
+const art = body => `url("data:image/svg+xml,${encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice">${body}</svg>`)}")`;
+const sky = (a, b) => `<defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="800" height="500" fill="url(#s)"/>`;
+const dots = (n, color, r) => Array.from({length:n}, (_, i) =>
+  `<circle cx="${(i*137)%800}" cy="${(i*89)%330}" r="${r + i%3}" fill="${color}" opacity="${.4 + (i%5)/10}"/>`).join('');
+
+const scenes = {
+  'Starry night': art(sky('#0b0b33','#4b3a86') + dots(70,'#fff',.6) + `<circle cx="660" cy="100" r="48" fill="#ffeeb0"/><path d="M0 500V390L170 270L330 420L520 250L800 430V500Z" fill="#141035"/>`),
+  'Sakura hills': art(sky('#ffb3d1','#ffe3c2') + dots(60,'#ff5fa2',3) + `<path d="M0 500V370Q200 270 420 390T800 360V500Z" fill="#a8527f"/><path d="M0 500V430Q250 360 500 440T800 430V500Z" fill="#6e2f5b"/>`),
+  'Sunset sea':   art(sky('#3b1f5e','#ff8a5c') + `<circle cx="400" cy="320" r="90" fill="#ffd27a"/><rect y="320" width="800" height="180" fill="#2a2a62"/><path d="M290 345H510M320 375H480M350 405H450" stroke="#ffb066" stroke-width="8" stroke-linecap="round"/>`),
+  'Plain colour': 'none',
+};
+
+// original characters, drawn as SVG
+const faces = `
+  <g class="face idle"><g class="eyes"><circle cx="11" cy="19" r="2.6" fill="#2b1b3d"/><circle cx="21" cy="19" r="2.6" fill="#2b1b3d"/></g><path d="M14 24q2 2 4 0" fill="none" stroke="#2b1b3d"/></g>
+  <g class="face typing" stroke="#2b1b3d" stroke-width="1.6" fill="none"><path d="M8 17l5 2-5 2M24 17l-5 2 5 2"/><circle cx="16" cy="25" r="1.5"/></g>
+  <g class="face happy" stroke="#2b1b3d" stroke-width="1.8" fill="none"><path d="M8 20q3-5 6 0M18 20q3-5 6 0M13 23q3 5 6 0"/></g>
+  <g class="face sad"><g stroke="#2b1b3d" stroke-width="1.6" fill="none"><path d="M8 19h6M18 19h6M13 26q3-3 6 0"/></g><path d="M10 20v7M22 20v7" stroke="#5ab8ff" stroke-width="2.5"/></g>
+  <g class="face sleep" stroke="#2b1b3d" stroke-width="1.6" fill="none"><path d="M8 19q3 3 6 0M18 19q3 3 6 0"/><text x="27" y="6" fill="#fff" stroke="none" font-size="10">z</text></g>`;
+const chibi = (back, head, front) => `<svg viewBox="0 0 32 34">${back}<ellipse cx="16" cy="19" rx="14" ry="13" fill="${head}"/>${front}<circle cx="7" cy="23" r="2" fill="#ff7aa8" opacity=".6"/><circle cx="25" cy="23" r="2" fill="#ff7aa8" opacity=".6"/>${faces}</svg>`;
+
+const buddies = {
+  'Neko':  chibi('<path d="M3 15L4 1L14 8ZM29 15L28 1L18 8Z" fill="#ffd9a8"/>', '#ffe8c9', ''),
+  'Hana':  chibi('<circle cx="3" cy="14" r="6" fill="#ff77b7"/><circle cx="29" cy="14" r="6" fill="#ff77b7"/>', '#ffe0cc', '<path d="M2 18Q2 4 16 4T30 18Q24 10 20 14Q18 9 12 15Q9 11 2 18Z" fill="#ff77b7"/>'),
+  'Kumo':  chibi('<path d="M10 9Q14-2 24 3Q17 3 18 9Z" fill="#cfe6ff"/>', '#e8f4ff', ''),
+};
+
+const saved = (() => { try { return JSON.parse(localStorage.mochi); } catch { return {}; } })();
+const state = { theme:'Midnight', scene:'Starry night', buddy:'Neko', dim:45, image:null, ...saved };
+
+function apply() {
+  for (const [k, v] of Object.entries(themes[state.theme])) document.documentElement.style.setProperty('--' + k, v);
+  document.documentElement.style.setProperty('--dim', state.dim / 100);
+  $('wall').style.backgroundImage = state.scene === 'My image' && state.image ? `url("${state.image}")` : scenes[state.scene];
+  $('pet').innerHTML = buddies[state.buddy];
+  for (const k of ['theme','scene','buddy','dim']) $(k).value = state[k];
+  try { localStorage.mochi = JSON.stringify(state); }
+  catch { print('Image is too big to remember after reload.', 'err'); }
+}
+
+const options = (id, names) => $(id).replaceChildren(...names.map(n => new Option(n)));
+options('theme', Object.keys(themes));
+options('scene', [...Object.keys(scenes), ...(state.image ? ['My image'] : [])]);
+options('buddy', Object.keys(buddies));
+for (const k of ['theme','scene','buddy','dim']) $(k).oninput = e => { state[k] = e.target.value; apply(); };
+$('upload').onclick = () => $('file').click();
+$('file').onchange = e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    if (!state.image) $('scene').add(new Option('My image'));
+    state.image = reader.result; state.scene = 'My image'; apply();
+  };
+  reader.readAsDataURL(file);
+};
+
+function print(text, cls = '') {
+  const row = document.createElement('div');
+  row.className = 'row ' + cls;
+  row.textContent = text;
+  $('log').append(row);
+}
+
+let moodTimer, sleepTimer;
+function mood(name, ms) {
+  $('pet').dataset.mood = name;
+  clearTimeout(moodTimer); clearTimeout(sleepTimer);
+  if (ms) moodTimer = setTimeout(() => mood('idle'), ms);
+  if (name === 'idle') sleepTimer = setTimeout(() => mood('sleep'), 12000);
+}
+
+// pretend shell, just enough to try the UI
+const commands = {
+  help:   () => 'Commands: help, ls, date, whoami, echo <text>, theme <name>, clear',
+  ls:     () => 'projects/   music/   notes.txt',
+  date:   () => new Date().toString(),
+  whoami: () => 'you, the coolest dev in the room',
+  echo:   args => args.join(' '),
+  theme:  ([name = '']) => {
+    const found = Object.keys(themes).find(t => t.toLowerCase() === name.toLowerCase());
+    if (!found) throw new Error('themes: ' + Object.keys(themes).join(', '));
+    state.theme = found; apply(); return 'theme set to ' + found;
+  },
+  clear:  () => $('log').replaceChildren(),
+};
+
+const history = [];
+let at = 0;
+function run(line) {
+  const row = document.createElement('div');
+  row.className = 'row';
+  row.innerHTML = '<span class="prompt">❯</span> <span class="dir">~</span> ';
+  row.append(line);
+  $('log').append(row);
+  const [name, ...args] = line.trim().split(/\s+/);
+  if (!name) return mood('idle');
+  history.push(line); at = history.length;
+  try {
+    if (!Object.hasOwn(commands, name)) throw new Error(`command not found: ${name}`);
+    const out = commands[name](args);
+    if (out) print(out);
+    mood('happy', 1100);
+  } catch (e) {
+    print(e.message, 'err');
+    mood('sad', 1600);
+  }
+}
+
+const input = $('type');
+function draw() {
+  const i = input.selectionStart;
+  $('before').textContent = input.value.slice(0, i);
+  $('after').textContent = input.value.slice(i);
+  $('screen').scrollTop = $('screen').scrollHeight;
+}
+input.oninput = () => { mood('typing', 500); draw(); };
+input.onkeydown = e => {
+  if (e.isComposing) return;
+  if (e.key === 'Enter') { run(input.value); input.value = ''; }
+  else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+    e.preventDefault();
+    at = Math.max(0, Math.min(history.length, at + (e.key === 'ArrowUp' ? -1 : 1)));
+    input.value = history[at] ?? '';
+  }
+  setTimeout(draw);
+};
+input.onkeyup = draw;
+$('screen').onclick = () => { if (!String(getSelection())) input.focus({ preventScroll:true }); };
+
+apply();
+print('Welcome to Mochi Terminal ✨  Type "help" to start.');
+mood('idle');
+input.focus();
+</script>
+</body>
+</html>
