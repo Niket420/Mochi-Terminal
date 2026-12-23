@@ -7,7 +7,8 @@
   "scripts": {
     "start": "electron .",
     "dist": "electron-builder --mac",
-    "postinstall": "install-electron && chmod +x node_modules/node-pty/prebuilds/darwin-*/spawn-helper"
+    "postinstall": "install-electron && chmod +x node_modules/node-pty/prebuilds/darwin-*/spawn-helper",
+    "site": "node scripts/make-site.mjs"
   },
   "build": {
     "appId": "app.mochi.terminal",
@@ -24,8 +25,14 @@
       "node_modules/node-pty/**"
     ],
     "mac": {
-      "target": "dmg",
-      "category": "public.app-category.developer-tools"
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "identity": "-",
+      "hardenedRuntime": false,
+      "category": "public.app-category.developer-tools",
+      "artifactName": "Mochi-Terminal-${arch}.${ext}"
     }
   },
   "dependencies": {

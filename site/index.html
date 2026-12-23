@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mochi Terminal: a Mac terminal with some life in it</title>
+<meta name="description" content="A free Mac terminal with themes, backgrounds, typing sounds and a small companion that follows your cursor.">
+<link rel="icon" href="assets/icon.png">
+<style>
+  :root { --paper:#f4f1ea; --ink:#18151f; --soft:#625d6b; --line:#d9d3c6; --accent:#4f39c4; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--paper); color:var(--ink); font:17px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; -webkit-font-smoothing:antialiased; }
+  .wrap { max-width:1040px; margin:0 auto; padding:0 24px; }
+  a { color:inherit; text-underline-offset:3px; }
+  a:hover { color:var(--accent); }
+  nav { display:flex; align-items:center; gap:10px; padding:22px 0; font-size:15px; }
+  nav img { width:34px; height:34px; margin:-4px; }
+  nav b { margin-right:auto; padding-left:6px; }
+  nav a { margin-left:18px; text-decoration:none; color:var(--soft); }
+  h1, h2 { font-family:"Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; font-weight:400; letter-spacing:-.015em; }
+  h1 { font-size:clamp(42px, 7.4vw, 82px); line-height:1.02; max-width:13ch; padding-top:56px; }
+  h2 { font-size:32px; line-height:1.2; }
+  .lede { max-width:48ch; margin-top:22px; font-size:19px; color:var(--soft); }
+  .install { display:flex; align-items:center; gap:12px; margin-top:34px; max-width:660px; padding:8px 8px 8px 18px; background:var(--ink); color:#f4f1ea; border-radius:10px; }
+  .install code { flex:1; min-width:0; overflow-x:auto; white-space:nowrap; font:14px/2.4 ui-monospace, Menlo, monospace; }
+  .install code::before { content:"$ "; color:#9d8cff; }
+  button { font:inherit; font-size:14px; cursor:pointer; }
+  .install button { padding:7px 16px; border:0; border-radius:6px; background:#f4f1ea; color:var(--ink); }
+  .note { margin-top:12px; font-size:14px; color:var(--soft); }
+  figure { margin-top:64px; }
+  figure img { display:block; width:100%; height:auto; aspect-ratio:1600/1040; border-radius:12px; box-shadow:0 30px 60px -30px #18151f80; }
+  .tabs { display:flex; flex-wrap:wrap; justify-content:center; gap:4px; margin-top:20px; }
+  .tabs button { padding:5px 16px; border:1px solid transparent; border-radius:99px; background:none; color:var(--soft); }
+  .tabs button[aria-pressed=true] { border-color:var(--ink); color:var(--ink); }
+  section { display:grid; grid-template-columns:1fr 2fr; gap:32px; margin-top:104px; padding-top:32px; border-top:1px solid var(--line); }
+  dl > div { display:grid; grid-template-columns:150px 1fr; gap:20px; padding:16px 0; border-bottom:1px solid var(--line); }
+  dl > div:first-child { padding-top:0; }
+  dt { font-weight:600; }
+  dd { color:var(--soft); }
+  ol { padding-left:20px; }
+  li { margin-bottom:10px; padding-left:6px; }
+  section p + p, ol + p { margin-top:18px; }
+  footer { margin-top:104px; padding:28px 0 44px; border-top:1px solid var(--line); font-size:14px; color:var(--soft); }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  @media (max-width:720px) {
+    section { grid-template-columns:1fr; gap:20px; margin-top:72px; }
+    dl > div { grid-template-columns:1fr; gap:2px; }
+    h1 { padding-top:28px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <img src="assets/icon.png" alt=""><b>Mochi Terminal</b>
+    <a href="#features">Features</a><a href="#install">Installing</a>
+  </nav>
+
+  <header>
+    <h1>A terminal with a little life in it.</h1>
+    <p class="lede">Mochi runs your own shell, with your own settings. It adds themes, backgrounds, typing sounds and a small companion that follows your cursor.</p>
+    <div class="install">
+      <code id="cmd">curl -fsSL https://your-domain/install.sh | bash</code>
+      <button id="copy" type="button">Copy</button>
+    </div>
+    <p class="note">Free. For Macs with Apple Silicon (M1 or newer). Paste into Terminal and press Return.</p>
+  </header>
+
+  <figure>
+    <img id="shot" src="assets/midnight.jpg" alt="Mochi Terminal in the Midnight theme, with a cat companion beside the cursor">
+    <div class="tabs" role="group" aria-label="Preview a theme">
+      <button type="button" data-shot="midnight" aria-pressed="true">Midnight</button>
+      <button type="button" data-shot="sakura" aria-pressed="false">Sakura</button>
+      <button type="button" data-shot="sunset" aria-pressed="false">Sunset</button>
+      <button type="button" data-shot="matcha" aria-pressed="false">Matcha</button>
+    </div>
+  </figure>
+
+  <section id="features">
+    <h2>What's inside</h2>
+    <dl>
+      <div><dt>Your shell</dt><dd>The same zsh, commands and files you use today. It's a separate app and leaves your current terminal as it is.</dd></div>
+      <div><dt>Companion</dt><dd>Hops while you type, cheers when a command succeeds, droops when one fails and dozes off when you're away. Pick a built-in one or upload your own picture.</dd></div>
+      <div><dt>Themes</dt><dd>Five colour themes, built-in scenes or your own background image, with a dimming control to keep text readable.</dd></div>
+      <div><dt>Sound</dt><dd>Recorded mechanical keys and gunfire, plus a few playful synthesised packs. Or silence.</dd></div>
+      <div><dt>Privacy</dt><dd>No account and no tracking in the app. Your pictures stay on your Mac.</dd></div>
+    </dl>
+  </section>
+
+  <section id="install">
+    <h2>What the command does</h2>
+    <div>
+      <ol>
+        <li>Downloads Mochi Terminal and checks the file against its expected fingerprint.</li>
+        <li>Puts the app in your Applications folder, replacing an older copy.</li>
+        <li>Opens it.</li>
+      </ol>
+      <p><a href="install.sh">Read the script</a> before you run it. That is a good habit with any install command.</p>
+      <p>Mochi is a hobby project and isn't notarised by Apple, which means Apple hasn't scanned it. Install it only if you trust whoever shared it with you.</p>
+      <p>To remove it, drag Mochi Terminal from Applications to the Trash.</p>
+    </div>
+  </section>
+
+  <footer>Made for fun. Sounds: <a href="https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes">Keyboard Soundpack 1</a> by unicae games and <a href="https://opengameart.org/content/the-free-firearm-sound-library">The Free Firearm Sound Library</a>, both CC0.</footer>
+</div>
+
+<script>
+const cmd = document.getElementById('cmd'), copy = document.getElementById('copy');
+if (location.protocol.startsWith('http'))                  // the command matches wherever the site is hosted
+  cmd.textContent = `curl -fsSL ${new URL('install.sh', location.href).href} | bash`;
+copy.onclick = async () => {
+  try { await navigator.clipboard.writeText(cmd.textContent); copy.textContent = 'Copied'; }
+  catch { getSelection().selectAllChildren(cmd); copy.textContent = 'Press ⌘C'; }
+  setTimeout(() => copy.textContent = 'Copy', 2000);
+};
+for (const tab of document.querySelectorAll('[data-shot]')) tab.onclick = () => {
+  const shot = document.getElementById('shot');
+  shot.src = `assets/${tab.dataset.shot}.jpg`;
+  shot.alt = `Mochi Terminal in the ${tab.textContent} theme`;
+  for (const other of document.querySelectorAll('[data-shot]')) other.setAttribute('aria-pressed', other === tab);
+};
+</script>
+</body>
+</html>

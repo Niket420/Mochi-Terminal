@@ -1,0 +1,37 @@
+#!/bin/bash
+# Installs Mochi Terminal on an Apple Silicon Mac.
+set -euo pipefail
+
+URL="__URL__"
+SHA256="__SHA256__"
+APP="Mochi Terminal.app"
+
+main() {
+  [[ $(uname -s) == Darwin && $(sysctl -n hw.optional.arm64 2>/dev/null) == 1 ]] ||
+    { echo "Mochi Terminal needs a Mac with Apple Silicon (M1 or newer)." >&2; exit 1; }
+
+  local dir="${MOCHI_DIR:-/Applications}"
+  [[ -w $dir ]] || dir="$HOME/Applications"
+  mkdir -p "$dir"
+
+  tmp=$(mktemp -d)
+  trap 'rm -rf "$tmp"' EXIT
+
+  echo "Downloading Mochi Terminal..."
+  curl -fL --progress-bar "$URL" -o "$tmp/mochi.zip"
+  echo "$SHA256  $tmp/mochi.zip" | shasum -a 256 -c - >/dev/null 2>&1 ||
+    { echo "The download doesn't match the expected file. Nothing was installed." >&2; exit 1; }
+
+  ditto -x -k "$tmp/mochi.zip" "$tmp/unpacked"
+  [[ -d "$tmp/unpacked/$APP" ]] || { echo "The download is incomplete. Nothing was installed." >&2; exit 1; }
+  if pgrep -f "$dir/$APP/Contents/MacOS/" >/dev/null; then
+    echo "Quit Mochi Terminal first, then run this again." >&2; exit 1
+  fi
+  rm -rf "${dir:?}/$APP"
+  mv "$tmp/unpacked/$APP" "$dir/"
+
+  echo "Installed in $dir."
+  [[ -n ${MOCHI_NO_OPEN:-} ]] || open "$dir/$APP"
+}
+
+main   # everything runs from here, so a half-downloaded script does nothing
