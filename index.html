@@ -8,19 +8,35 @@
 <style>
   :root { --bg:#14112b; --fg:#ece9ff; --accent:#ff8fc7; --dir:#8be9fd; --err:#ff6b6b; --dim:.55; }
   * { box-sizing:border-box; margin:0; padding:0; }
-  body { height:100vh; display:flex; flex-direction:column; gap:12px; padding:16px;
-         background:#08070f; color:var(--fg); font:15px/1.6 Menlo, Consolas, monospace; }
-  header { display:flex; flex-wrap:wrap; gap:14px; align-items:center; font-size:13px; }
-  header b { color:var(--accent); margin-right:auto; }
-  select, button, input[type=range] { accent-color:var(--accent); }
-  select, button { font:inherit; color:var(--fg); background:var(--bg); border:1px solid var(--accent);
-                   border-radius:8px; padding:3px 10px; cursor:pointer; }
-  #term { position:relative; flex:1; min-height:0; border-radius:14px; overflow:hidden;
-          border:1px solid color-mix(in srgb, var(--accent) 45%, transparent); background:var(--bg); }
+  body { height:100vh; display:flex; flex-direction:column; overflow:hidden; background:var(--bg); color:var(--fg);
+         font:13px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  header { flex:none; height:38px; display:flex; align-items:center; justify-content:center; position:relative;
+           -webkit-app-region:drag; user-select:none; border-bottom:1px solid #ffffff14; }
+  header b { font-weight:600; font-size:12px; letter-spacing:.02em; opacity:.7; }
+  #gear { position:absolute; right:8px; width:28px; height:28px; display:grid; place-items:center; padding:0;
+          -webkit-app-region:no-drag; border:0; background:none; opacity:.65; }
+  #gear:hover, #gear[aria-expanded=true] { opacity:1; background:#ffffff14; }
+
+  /* settings stay out of the way until asked for */
+  #panel { position:fixed; z-index:10; top:44px; right:8px; width:272px; max-height:calc(100vh - 52px); overflow-y:auto;
+           padding:6px 14px; border-radius:12px; border:1px solid #ffffff1f; box-shadow:0 16px 48px #0008;
+           background:color-mix(in srgb, var(--bg) 92%, white); }
+  #panel[hidden] { display:none; }
+  section { display:grid; gap:8px; padding:10px 0; }
+  section + section { border-top:1px solid #ffffff14; }
+  h2 { font-size:10px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; opacity:.5; }
+  label { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  label > select, label > input { width:150px; }
+  input[type=range] { accent-color:var(--accent); }
+  select, button { font:inherit; color:var(--fg); background:#ffffff0f; border:1px solid #ffffff1f;
+                   border-radius:7px; padding:3px 8px; cursor:pointer; }
+  button:hover, select:hover { background:#ffffff1c; }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+  #term { position:relative; flex:1; min-height:0; overflow:hidden; }
   #wall, #shade { position:absolute; inset:0; }
   #wall { background-size:cover; background-position:center; }
   #shade { background:var(--bg); opacity:var(--dim); }
-  #screen { position:absolute; inset:30px 12px 10px 16px; }
+  #screen { position:absolute; inset:28px 8px 8px 14px; }
   .xterm .xterm-viewport, .xterm .xterm-scrollable-element { background:transparent !important; }
   #toast { position:absolute; right:12px; bottom:12px; padding:6px 12px; border-radius:8px; background:var(--bg); border:1px solid var(--err); font-size:13px; }
   #toast:empty { display:none; }
@@ -66,18 +82,35 @@
 </head>
 <body>
 <header>
-  <b>🍡 Mochi Terminal</b>
-  <label>Theme <select id="theme"></select></label>
-  <label>Scene <select id="scene"></select></label>
-  <label>Buddy <select id="buddy"></select></label>
-  <button id="uploadBuddy">Your own buddy…</button>
-  <input id="buddyFile" type="file" accept="image/*" hidden>
-  <label>Sound <select id="sound"></select></label>
-  <label>Volume <input id="volume" type="range" min="0" max="100"></label>
-  <label>Dim <input id="dim" type="range" min="0" max="95"></label>
-  <button id="upload">Your own background…</button>
-  <input id="file" type="file" accept="image/*" hidden>
+  <b>Mochi Terminal</b>
+  <button id="gear" type="button" title="Settings (⌘,)" aria-label="Settings" aria-expanded="false">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+      <path d="M2 4h6m4 0h2M2 12h2m4 0h6"/><circle cx="10" cy="4" r="2"/><circle cx="6" cy="12" r="2"/>
+    </svg>
+  </button>
 </header>
+
+<aside id="panel" aria-label="Settings" hidden>
+  <section>
+    <h2>Appearance</h2>
+    <label>Theme <select id="theme"></select></label>
+    <label>Background <select id="scene"></select></label>
+    <label>Dimming <input id="dim" type="range" min="0" max="95"></label>
+    <button id="upload" type="button">Upload background…</button>
+    <input id="file" type="file" accept="image/*" hidden>
+  </section>
+  <section>
+    <h2>Buddy</h2>
+    <label>Character <select id="buddy"></select></label>
+    <button id="uploadBuddy" type="button">Upload character…</button>
+    <input id="buddyFile" type="file" accept="image/*" hidden>
+  </section>
+  <section>
+    <h2>Sound</h2>
+    <label>Typing <select id="sound"></select></label>
+    <label>Volume <input id="volume" type="range" min="0" max="100"></label>
+  </section>
+</aside>
 
 <main id="term">
   <div id="wall"></div>
@@ -204,11 +237,7 @@ const vary = n => n * (.9 + Math.random() * .2);             // so repeated keys
 const sounds = {
   'Mechanical':  (t, big) => sample(t, 'key', big ? .72 : vary(1), big ? 1 : .8),
   'Typewriter':  (t, big) => { noise(t, 'highpass', vary(2500), .025, 1); noise(t + .02, 'bandpass', 900, .04, .5); if (big) tone(t + .08, 'sine', 2100, 2000, .5, .3); },
-  'Machine gun': (t, big) => {
-    if (!big) return sample(t, 'shot', vary(1), .7);
-    for (let i = 0; i < 5; i++) sample(t + i * .08, 'shot', vary(1), .7);
-    sample(t + .42, 'blast', 1, 1);
-  },
+  'Machine gun': (t, big) => big ? sample(t, 'blast', 1, 1) : sample(t, 'shot', vary(1), .85),
   'Laser':       (t, big) => tone(t, 'square', vary(big ? 2400 : 1600), 120, big ? .35 : .13, .2),
   'Bubbles':     (t, big) => tone(t, 'sine', vary(big ? 200 : 400), big ? 900 : 1300, big ? .18 : .08),
   'Squeaky toy': (t, big) => { tone(t, 'triangle', vary(700), 1500, .06, .4); tone(t + .06, 'triangle', 1500, vary(800), big ? .2 : .07, .3); },
@@ -239,7 +268,7 @@ options('scene', [...Object.keys(scenes), ...(state.image ? ['My image'] : [])])
 options('sound', Object.keys(sounds));
 options('buddy', [...Object.keys(buddies), ...(state.pet ? ['My buddy'] : [])]);
 for (const k of ['theme','scene','buddy','sound','volume','dim']) $(k).oninput = e => { state[k] = e.target.value; apply(); };
-$('sound').onchange = () => { play('enter'); term.focus(); };
+$('sound').onchange = () => play('enter');
 $('upload').onclick = () => $('file').click();
 $('file').onchange = e => {
   const file = e.target.files[0];
@@ -485,10 +514,22 @@ term.parser.registerOscHandler(133, data => {             // sent by shell/.zshr
   return true;
 });
 
-for (const k of ['theme','scene','buddy']) $(k).onchange = () => term.focus();
+function showPanel(open) {
+  $('panel').hidden = !open;
+  $('gear').setAttribute('aria-expanded', open);
+  if (open) $('theme').focus(); else term.focus();
+}
+$('gear').onclick = () => showPanel($('panel').hidden);
+$('term').addEventListener('pointerdown', () => { if (!$('panel').hidden) showPanel(false); });
+addEventListener('keydown', e => {
+  if ((e.metaKey && e.key === ',') || (e.key === 'Escape' && !$('panel').hidden && !$('eyes').open)) {
+    e.preventDefault(); e.stopPropagation();
+    showPanel($('panel').hidden);
+  }
+}, true);
 
 apply();
-term.writeln('\x1b[2mMochi Terminal ✨  keys: unicae games (CC0) · gunshots: Vincent Sevedge (CC BY 3.0)\x1b[0m');
+term.writeln('\x1b[2mMochi Terminal ✨  keys: unicae games (CC0) · gunshots: Free Firearm Sound Library (CC0)\x1b[0m');
 shell.onData(data => term.write(data));
 shell.start(term.cols, term.rows);
 mood('idle');

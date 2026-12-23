@@ -19,7 +19,8 @@ function startShell(cols, rows) {
 
 function createWindow() {
   const win = new BrowserWindow({
-    width:1000, height:650, minWidth:600, minHeight:360, backgroundColor:'#08070f',
+    width:1000, height:650, minWidth:600, minHeight:360, backgroundColor:'#14112b',
+    titleBarStyle:'hiddenInset',                          // no grey title bar, just the window buttons
     webPreferences:{ preload:path.join(__dirname, 'preload.js') },
   });
   const page = win.webContents;
@@ -40,6 +41,9 @@ function createWindow() {
   win.loadFile('index.html');
 }
 
-app.whenReady().then(createWindow);
+app.whenReady().then(() => {
+  if (!app.isPackaged) app.dock?.setIcon(path.join(__dirname, 'build', 'icon.png'));
+  createWindow();
+});
 app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) createWindow(); });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
