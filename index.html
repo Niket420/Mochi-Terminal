@@ -74,6 +74,8 @@
   <label>Buddy <select id="buddy"></select></label>
   <button id="uploadBuddy">Your own buddy…</button>
   <input id="buddyFile" type="file" accept="image/*" hidden>
+  <label>Sound <select id="sound"></select></label>
+  <label>Volume <input id="volume" type="range" min="0" max="100"></label>
   <label>Dim <input id="dim" type="range" min="0" max="95"></label>
   <button id="upload">Your own background…</button>
   <input id="file" type="file" accept="image/*" hidden>
@@ -97,6 +99,7 @@
   <form method="dialog"><button>Skip</button></form>
 </dialog>
 
+<script src="sounds.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 
@@ -138,7 +141,7 @@ const buddies = {
 };
 
 const saved = (() => { try { return JSON.parse(localStorage.mochi); } catch { return {}; } })();
-const state = { theme:'Midnight', scene:'Starry night', buddy:'Neko', dim:45, image:null, pet:null, ...saved };
+const state = { theme:'Midnight', scene:'Starry night', buddy:'Neko', dim:45, sound:'Mechanical', volume:60, image:null, pet:null, ...saved };
 
 function apply() {
   $('pet').classList.toggle('custom', state.buddy === 'My buddy' && !!state.pet);
@@ -148,16 +151,90 @@ function apply() {
   if (state.buddy === 'My buddy' && state.pet) {
     showCustom();
   } else $('pet').innerHTML = buddies[state.buddy];
-  for (const k of ['theme','scene','buddy','dim']) $(k).value = state[k];
+  for (const k of ['theme','scene','buddy','sound','volume','dim']) $(k).value = state[k];
   try { localStorage.mochi = JSON.stringify(state); }
   catch { print('Image is too big to remember after reload.', 'err'); }
+}
+
+// keyboard and gunshots are real recordings (see CREDITS.md); the others are synthesised
+const recorded = {};
+const decoder = new OfflineAudioContext(2, 1, 48000);
+for (const [name, list] of Object.entries(samples))
+  Promise.all(list.map(b => decoder.decodeAudioData(Uint8Array.from(atob(b), c => c.charCodeAt(0)).buffer)))
+    .then(buffers => recorded[name] = buffers);
+let last = -1;
+function sample(at, name, rate, level) {
+  const list = recorded[name];
+  if (!list) return;
+  let i = Math.floor(Math.random() * list.length);
+  if (i === last) i = (i + 1) % list.length;                  // never the same recording twice running
+  last = i;
+  const src = audio.createBufferSource(), g = audio.createGain();
+  src.buffer = list[i]; src.playbackRate.value = rate; g.gain.value = level;
+  src.connect(g).connect(master);
+  src.start(at);
+}
+let audio, master, hiss;
+function tone(at, type, from, to, length, level = .5) {
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(from, at);
+  o.frequency.exponentialRampToValueAtTime(to, at + length);
+  g.gain.setValueAtTime(level, at);
+  g.gain.exponentialRampToValueAtTime(.001, at + length);
+  o.connect(g).connect(master);
+  o.start(at); o.stop(at + length);
+}
+function noise(at, filter, freq, length, level = .8) {
+  const src = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain();
+  src.buffer = hiss;
+  f.type = filter; f.frequency.value = freq;
+  g.gain.setValueAtTime(level, at);
+  g.gain.exponentialRampToValueAtTime(.001, at + length);
+  src.connect(f).connect(g).connect(master);
+  src.start(at, Math.random() * .5, length);
+}
+const vary = n => n * (.9 + Math.random() * .2);             // so repeated keys don't sound robotic
+
+const sounds = {
+  'Mechanical':  (t, big) => sample(t, 'key', big ? .72 : vary(1), big ? 1 : .8),
+  'Typewriter':  (t, big) => { noise(t, 'highpass', vary(2500), .025, 1); noise(t + .02, 'bandpass', 900, .04, .5); if (big) tone(t + .08, 'sine', 2100, 2000, .5, .3); },
+  'Machine gun': (t, big) => {
+    if (!big) return sample(t, 'shot', vary(1), .7);
+    for (let i = 0; i < 5; i++) sample(t + i * .08, 'shot', vary(1), .7);
+    sample(t + .42, 'blast', 1, 1);
+  },
+  'Laser':       (t, big) => tone(t, 'square', vary(big ? 2400 : 1600), 120, big ? .35 : .13, .2),
+  'Bubbles':     (t, big) => tone(t, 'sine', vary(big ? 200 : 400), big ? 900 : 1300, big ? .18 : .08),
+  'Squeaky toy': (t, big) => { tone(t, 'triangle', vary(700), 1500, .06, .4); tone(t + .06, 'triangle', 1500, vary(800), big ? .2 : .07, .3); },
+  'Off':         null,
+};
+
+function play(kind) {
+  const pack = sounds[state.sound];
+  if (!pack) return;
+  if (!audio) {                                               // browsers only allow audio after a key or click
+    audio = new AudioContext({ latencyHint:'interactive' });
+    master = audio.createGain();
+    const limiter = audio.createDynamicsCompressor();         // stops fast typing from distorting
+    limiter.threshold.value = -6; limiter.ratio.value = 12; limiter.attack.value = .002;
+    master.connect(limiter).connect(audio.destination);
+    hiss = audio.createBuffer(1, audio.sampleRate, audio.sampleRate);
+    const data = hiss.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  }
+  audio.resume();
+  master.gain.value = state.volume / 100;
+  pack(audio.currentTime, kind === 'enter');
 }
 
 const options = (id, names) => $(id).replaceChildren(...names.map(n => new Option(n)));
 options('theme', Object.keys(themes));
 options('scene', [...Object.keys(scenes), ...(state.image ? ['My image'] : [])]);
+options('sound', Object.keys(sounds));
 options('buddy', [...Object.keys(buddies), ...(state.pet ? ['My buddy'] : [])]);
-for (const k of ['theme','scene','buddy','dim']) $(k).oninput = e => { state[k] = e.target.value; apply(); };
+for (const k of ['theme','scene','buddy','sound','volume','dim']) $(k).oninput = e => { state[k] = e.target.value; apply(); };
+$('sound').onchange = () => { play('enter'); input.focus(); };
 $('upload').onclick = () => $('file').click();
 $('file').onchange = e => {
   const file = e.target.files[0];
@@ -410,6 +487,8 @@ function draw() {
 input.oninput = () => { mood('typing', 500); draw(); };
 input.onkeydown = e => {
   if (e.isComposing) return;
+  if (e.key === 'Enter') play('enter');
+  else if ((e.key.length === 1 || e.key === 'Backspace') && !e.metaKey && !e.ctrlKey) play('key');
   if (e.key === 'Enter') { run(input.value); input.value = ''; }
   else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
     e.preventDefault();
@@ -423,6 +502,7 @@ $('screen').onclick = () => { if (!String(getSelection())) input.focus({ prevent
 
 apply();
 print('Welcome to Mochi Terminal ✨  Type "help" to start.');
+print('Gunshot sounds by Vincent Sevedge (CC BY 3.0), keys by unicae games (CC0).');
 mood('idle');
 input.focus();
 </script>
