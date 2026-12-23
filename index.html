@@ -31,14 +31,33 @@
   #caret::after { content:""; position:absolute; left:0; bottom:0; width:1ch; height:2px; background:var(--accent); }
   #pet { position:absolute; left:1px; bottom:1px; width:28px; height:30px; pointer-events:none; }
   #caret:has(+ #after:not(:empty)) #pet { opacity:.4; }
-  #pet svg { width:100%; height:100%; overflow:visible; transform-origin:50% 100%; animation:breathe 2s ease-in-out infinite; }
+  #pet > * { width:100%; height:100%; overflow:visible; transform-origin:50% 100%; animation:breathe 2s ease-in-out infinite; }
   #pet .face { display:none; }
   #pet[data-mood=idle] .idle, #pet[data-mood=typing] .typing, #pet[data-mood=happy] .happy,
   #pet[data-mood=sad] .sad, #pet[data-mood=sleep] .sleep { display:inline; }
-  #pet[data-mood=typing] svg { animation:hop .18s linear infinite; }
-  #pet[data-mood=happy]  svg { animation:jump .5s ease-out 2; }
-  #pet[data-mood=sad]    svg { animation:shake .25s linear 3; }
-  #pet[data-mood=sleep]  svg { animation-duration:4s; }
+  #pet[data-mood=typing] > * { animation:hop .18s linear infinite; }
+  #pet[data-mood=happy] > * { animation:jump .5s ease-out 2; }
+  #pet[data-mood=sad] > * { animation:shake .25s linear 3; }
+  #pet[data-mood=sleep] > * { animation-duration:4s; }
+  #pet.custom { width:36px; height:40px; display:flex; align-items:flex-end; justify-content:center; }
+  #pet .art { position:relative; display:block; flex:none; }
+  #pet img { display:block; width:100%; height:100%; }
+  .lid { position:absolute; aspect-ratio:1.5; border-radius:50%; border-bottom:1px solid #2b1b3d; transform:translate(-50%,-50%) scaleY(0); }
+  #pet[data-mood=idle] .lid { animation:lid 4s infinite; }
+  #pet[data-mood=sleep] .lid, #pet[data-mood=happy] .lid { transform:translate(-50%,-50%); }
+  @keyframes lid { 0%,90%,100% { transform:translate(-50%,-50%) scaleY(0); } 93%,97% { transform:translate(-50%,-50%) scaleY(1); } }
+  dialog { margin:auto; padding:18px; text-align:center; color:var(--fg); background:var(--bg); border:1px solid var(--accent); border-radius:14px; }
+  dialog::backdrop { background:#000a; }
+  #trace { display:block; max-width:min(560px, 80vw); max-height:60vh; margin:12px auto; cursor:crosshair; touch-action:none; }
+  #trace[hidden] { display:none; }
+  dialog img[hidden] { display:none; }
+  dialog button { margin:4px; }
+  dialog img { display:block; width:auto; height:min(320px, 60vh); margin:12px auto; cursor:crosshair; }
+  /* uploaded pictures can't change their face, so a badge shows the mood */
+  #pet:has(img)::after { position:absolute; right:-10px; top:-6px; font-size:13px; line-height:1; }
+  #pet[data-mood=happy]:has(img)::after { content:"✨"; }
+  #pet[data-mood=sad]:has(img)::after { content:"💧"; }
+  #pet[data-mood=sleep]:has(img)::after { content:"💤"; }
   .idle .eyes { transform-origin:16px 19px; animation:blink 4s infinite; }
   @keyframes breathe { 50% { transform:scaleY(.94); } }
   @keyframes hop { 50% { transform:translateY(-3px); } }
@@ -53,8 +72,10 @@
   <label>Theme <select id="theme"></select></label>
   <label>Scene <select id="scene"></select></label>
   <label>Buddy <select id="buddy"></select></label>
+  <button id="uploadBuddy">Your own buddy…</button>
+  <input id="buddyFile" type="file" accept="image/*" hidden>
   <label>Dim <input id="dim" type="range" min="0" max="95"></label>
-  <button id="upload">Your own image…</button>
+  <button id="upload">Your own background…</button>
   <input id="file" type="file" accept="image/*" hidden>
 </header>
 
@@ -67,6 +88,14 @@
   </div>
   <input id="type" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Terminal input">
 </main>
+
+<dialog id="eyes">
+  <p id="hint"></p>
+  <img id="preview" alt="Your buddy">
+  <canvas id="trace" hidden></canvas>
+  <button id="redraw" type="button">Background still there? Draw around the character</button>
+  <form method="dialog"><button>Skip</button></form>
+</dialog>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -104,17 +133,21 @@ const chibi = (back, head, front) => `<svg viewBox="0 0 32 34">${back}<ellipse c
 const buddies = {
   'Neko':  chibi('<path d="M3 15L4 1L14 8ZM29 15L28 1L18 8Z" fill="#ffd9a8"/>', '#ffe8c9', ''),
   'Hana':  chibi('<circle cx="3" cy="14" r="6" fill="#ff77b7"/><circle cx="29" cy="14" r="6" fill="#ff77b7"/>', '#ffe0cc', '<path d="M2 18Q2 4 16 4T30 18Q24 10 20 14Q18 9 12 15Q9 11 2 18Z" fill="#ff77b7"/>'),
+  'Shinobi': chibi('<path d="M2 16L1 4L9 8L11 0L17 6L25 1L25 9L32 8L29 17Z" fill="#6b4fa0"/><path d="M28 14l6-2-3 5 3 4-7-2Z" fill="#d94a4a"/>', '#ffdfc4', '<path d="M2 15Q3 7 16 6T30 15Q16 10 2 15Z" fill="#d94a4a"/><rect x="11" y="7.5" width="10" height="5" rx="1" fill="#cfd6e4"/><path d="M16 8l1 2-1 2-1-2Z" fill="#55607a"/>'),
   'Kumo':  chibi('<path d="M10 9Q14-2 24 3Q17 3 18 9Z" fill="#cfe6ff"/>', '#e8f4ff', ''),
 };
 
 const saved = (() => { try { return JSON.parse(localStorage.mochi); } catch { return {}; } })();
-const state = { theme:'Midnight', scene:'Starry night', buddy:'Neko', dim:45, image:null, ...saved };
+const state = { theme:'Midnight', scene:'Starry night', buddy:'Neko', dim:45, image:null, pet:null, ...saved };
 
 function apply() {
+  $('pet').classList.toggle('custom', state.buddy === 'My buddy' && !!state.pet);
   for (const [k, v] of Object.entries(themes[state.theme])) document.documentElement.style.setProperty('--' + k, v);
   document.documentElement.style.setProperty('--dim', state.dim / 100);
   $('wall').style.backgroundImage = state.scene === 'My image' && state.image ? `url("${state.image}")` : scenes[state.scene];
-  $('pet').innerHTML = buddies[state.buddy];
+  if (state.buddy === 'My buddy' && state.pet) {
+    showCustom();
+  } else $('pet').innerHTML = buddies[state.buddy];
   for (const k of ['theme','scene','buddy','dim']) $(k).value = state[k];
   try { localStorage.mochi = JSON.stringify(state); }
   catch { print('Image is too big to remember after reload.', 'err'); }
@@ -123,7 +156,7 @@ function apply() {
 const options = (id, names) => $(id).replaceChildren(...names.map(n => new Option(n)));
 options('theme', Object.keys(themes));
 options('scene', [...Object.keys(scenes), ...(state.image ? ['My image'] : [])]);
-options('buddy', Object.keys(buddies));
+options('buddy', [...Object.keys(buddies), ...(state.pet ? ['My buddy'] : [])]);
 for (const k of ['theme','scene','buddy','dim']) $(k).oninput = e => { state[k] = e.target.value; apply(); };
 $('upload').onclick = () => $('file').click();
 $('file').onchange = e => {
@@ -136,6 +169,184 @@ $('file').onchange = e => {
   };
   reader.readAsDataURL(file);
 };
+
+// cut the character out of a plain background: flood fill in from the edges, then keep the biggest piece
+function cutOut(canvas) {
+  const g = canvas.getContext('2d'), { width:w, height:h } = canvas;
+  const data = g.getImageData(0, 0, w, h), px = data.data;
+  const corners = [0, w - 1].map(i => [px[i*4], px[i*4+1], px[i*4+2], px[i*4+3]]);
+  if (corners.some(c => c[3] < 250)) return false;            // already transparent
+  const isBg = i => corners.some(c => Math.hypot(px[i*4]-c[0], px[i*4+1]-c[1], px[i*4+2]-c[2]) < 34);
+  const flood = (start, ok, seen) => {
+    const found = [], todo = [...start];
+    while (todo.length) {
+      const i = todo.pop();
+      if (seen[i] || !ok(i)) continue;
+      seen[i] = 1; found.push(i);
+      const x = i % w;
+      if (x > 0) todo.push(i - 1);
+      if (x < w - 1) todo.push(i + 1);
+      if (i >= w) todo.push(i - w);
+      if (i < w * (h - 1)) todo.push(i + w);
+    }
+    return found;
+  };
+  const edges = [];
+  for (let x = 0; x < w; x++) edges.push(x, w * (h - 1) + x);
+  for (let y = 0; y < h; y++) edges.push(y * w, y * w + w - 1);
+  const bg = new Uint8Array(w * h);
+  flood(edges, isBg, bg);
+  const seen = bg.slice();
+  let best = [];
+  for (let i = 0; i < w * h; i++) {
+    if (seen[i]) continue;
+    const piece = flood([i], () => true, seen);
+    if (piece.length > best.length) best = piece;
+  }
+  if (best.length < w * h * .05 || best.length > w * h * .95) return false;
+  const keep = new Uint8Array(w * h);
+  for (const i of best) keep[i] = 1;
+  for (let i = 0; i < w * h; i++) if (!keep[i]) px[i*4+3] = 0;
+  g.putImageData(data, 0, 0);
+  return true;
+}
+
+const newCanvas = (w, h) => Object.assign(document.createElement('canvas'), { width:Math.max(1, Math.round(w)), height:Math.max(1, Math.round(h)) });
+
+async function toBuddy(file) {
+  if (file.type === 'image/gif') {                              // kept as is, so it stays animated
+    if (file.size > 1024 * 1024) throw new Error('GIF is too big, pick one under 1 MB.');
+    const url = await new Promise(done => { const r = new FileReader(); r.onload = () => done(r.result); r.readAsDataURL(file); });
+    const b = await createImageBitmap(file);
+    return { url, ratio:b.width / b.height };
+  }
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 512 / Math.max(bitmap.width, bitmap.height));
+  const full = newCanvas(bitmap.width * scale, bitmap.height * scale);
+  full.getContext('2d').drawImage(bitmap, 0, 0, full.width, full.height);
+  original = newCanvas(full.width, full.height);
+  original.getContext('2d').drawImage(full, 0, 0);
+  cutOut(full);
+  return crop(full, true);
+}
+
+let original;
+function crop(full, headOnly) {
+  const px = full.getContext('2d').getImageData(0, 0, full.width, full.height).data;
+  let x0 = full.width, y0 = full.height, x1 = 0, y1 = 0;
+  for (let y = 0; y < full.height; y++) for (let x = 0; x < full.width; x++)
+    if (px[(y * full.width + x) * 4 + 3] > 20) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + 1); y1 = Math.max(y1, y + 1); }
+  if (x1 <= x0) throw new Error('That image is completely empty.');
+  const w = x1 - x0;
+  let h = y1 - y0;
+  if (headOnly && h > w * 1.25) h = w;                                     // tall figure: head and shoulders reads better
+  const fit = Math.min(1, 160 / Math.max(w, h));
+  const out = newCanvas(w * fit, h * fit);
+  out.getContext('2d').drawImage(full, x0, y0, w, h, 0, 0, out.width, out.height);
+  return { url:out.toDataURL('image/png'), ratio:out.width / out.height };
+}
+
+// eyelid colour: the typical pixel just under the eyes
+async function lidColour(url, eyes, size) {
+  const img = new Image(); img.src = url; await img.decode();
+  const c = newCanvas(img.naturalWidth, img.naturalHeight), g = c.getContext('2d');
+  g.drawImage(img, 0, 0);
+  const found = [];
+  for (const e of eyes) for (let k = .5; k <= 1.2; k += .1) {
+    const p = g.getImageData(e.x * c.width, Math.min(c.height - 1, e.y * c.height + size * c.width * k), 1, 1).data;
+    if (p[3] > 200) found.push([p[0], p[1], p[2]]);
+  }
+  found.sort((a, b) => (a[0]+a[1]+a[2]) - (b[0]+b[1]+b[2]));
+  return found.length ? `rgb(${found[Math.floor(found.length * .6)]})` : '#e8b99a';
+}
+
+function showCustom() {
+  const box = document.createElement('span');
+  box.className = 'art';
+  box.style.aspectRatio = state.ratio || 1;
+  box.style[(state.ratio || 1) > .9 ? 'width' : 'height'] = '100%';
+  const img = new Image(); img.src = state.pet; img.alt = '';
+  box.append(img);
+  if (state.eyes) for (const e of state.eyes) {
+    const lid = document.createElement('i');
+    lid.className = 'lid';
+    Object.assign(lid.style, { left:e.x * 100 + '%', top:e.y * 100 + '%', width:state.eyeSize * 100 + '%', background:state.lid });
+    box.append(lid);
+  }
+  $('pet').replaceChildren(box);
+}
+
+let clicks = [];
+function askEyes() {
+  clicks = [];
+  $('hint').textContent = 'To make it blink, click one eye, then the other.';
+  $('trace').hidden = true; $('preview').hidden = false; $('redraw').hidden = false;
+  $('preview').src = state.pet;
+  if (!$('eyes').open) $('eyes').showModal();
+}
+$('preview').onclick = async e => {
+  clicks.push({ x:e.offsetX / e.target.clientWidth, y:e.offsetY / e.target.clientHeight });
+  if (clicks.length < 2) return;
+  const eyes = clicks.slice(0, 2);
+  const eyeSize = Math.min(.3, Math.abs(eyes[1].x - eyes[0].x) * .6);
+  $('eyes').close();
+  Object.assign(state, { eyes, eyeSize, lid:await lidColour(state.pet, eyes, eyeSize) });
+  apply();
+};
+$('eyes').onclose = () => input.focus();
+
+// hand-drawn outline: keep only what is inside it
+let outline = null;
+const trace = $('trace');
+function paintTrace() {
+  const g = trace.getContext('2d');
+  g.drawImage(original, 0, 0);
+  if (!outline) return;
+  g.beginPath();
+  for (const p of outline) g.lineTo(p.x, p.y);
+  g.strokeStyle = '#ff2d95'; g.lineWidth = 3; g.stroke();
+}
+const point = e => {
+  const r = trace.getBoundingClientRect();
+  return { x:(e.clientX - r.x) * trace.width / r.width, y:(e.clientY - r.y) * trace.height / r.height };
+};
+$('redraw').onclick = () => {
+  Object.assign(trace, { width:original.width, height:original.height, hidden:false });
+  $('preview').hidden = true; $('redraw').hidden = true;
+  $('hint').textContent = 'Hold the mouse button and draw around the character, then let go.';
+  outline = null; paintTrace();
+};
+trace.onpointerdown = e => { trace.setPointerCapture(e.pointerId); outline = [point(e)]; };
+trace.onpointermove = e => { if (outline) { outline.push(point(e)); paintTrace(); } };
+trace.onpointerup = () => {
+  if (!outline) return;
+  const cut = newCanvas(original.width, original.height), g = cut.getContext('2d');
+  g.beginPath();
+  for (const p of outline) g.lineTo(p.x, p.y);
+  g.clip();
+  g.drawImage(original, 0, 0);
+  outline = null;
+  try {
+    const { url, ratio } = crop(cut, false);
+    Object.assign(state, { pet:url, ratio, eyes:null });
+    apply(); askEyes();
+  } catch { paintTrace(); }                                     // nothing enclosed: try again
+};
+
+async function useBuddy(file) {
+  try {
+    const { url, ratio } = await toBuddy(file);
+    if (!state.pet) $('buddy').add(new Option('My buddy'));
+    Object.assign(state, { pet:url, ratio, eyes:null, buddy:'My buddy' });
+    apply(); mood('happy', 1100);
+    if (file.type !== 'image/gif') askEyes();
+  } catch (e) {
+    print(e.name === 'Error' ? e.message : "Couldn't read that image.", 'err');
+  }
+  input.focus();
+}
+$('uploadBuddy').onclick = () => $('buddyFile').click();
+$('buddyFile').onchange = e => { if (e.target.files[0]) useBuddy(e.target.files[0]); e.target.value = ''; };
 
 function print(text, cls = '') {
   const row = document.createElement('div');
