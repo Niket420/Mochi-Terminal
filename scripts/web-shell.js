@@ -85,6 +85,21 @@
     }
   }
 
+  const script = ['ls', 'theme sakura', 'buddy hana', 'background sunset', 'echo "hello there"', 'oops', 'buddy shinobi', 'theme ocean', 'background starry', 'clear'];
+  let timer, step = 0, char = 0, touched = false;
+  function autoplay() {
+    const command = script[step % script.length];
+    if (char < command.length) { input(command[char++]); mood('typing', 300); timer = setTimeout(autoplay, 70 + Math.random() * 60); }
+    else { input('\r'); char = 0; step++; timer = setTimeout(autoplay, 1800); }
+  }
+  const pause = () => { clearTimeout(timer); timer = null; };
+  function takeOver() {
+    if (touched) return;
+    touched = true; pause(); char = 0; line = ''; pos = 0; redraw();
+  }
+  addEventListener('pointerdown', takeOver, true);
+  addEventListener('keydown', takeOver, true);
+
   window.shell = {
     start(c) { cols = c; say('This is a practice shell in your browser. Type \x1b[1mhelp\x1b[0m and press Return.\n'); newPrompt(); },
     write: input,
@@ -94,7 +109,11 @@
 
   // the buttons on the website type commands for the visitor
   addEventListener('message', e => {
-    if (e.source !== parent || typeof e.data?.run !== 'string') return;
+    if (e.source !== parent) return;
+    if (e.data?.auto === false) return pause();
+    if (e.data?.auto) { if (!touched && !timer) timer = setTimeout(autoplay, 900); return; }
+    if (typeof e.data?.run !== 'string') return;
+    takeOver();
     term.focus();
     line = ''; pos = 0; redraw();
     input(e.data.run.slice(0, 100) + '\r');

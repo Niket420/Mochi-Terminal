@@ -1,6 +1,16 @@
-# Mochi Terminal
+<p align="center">
+  <img src="docs/logo.png" alt="Mochi Terminal logo" width="128">
+</p>
 
-A terminal with themes, backgrounds, typing sounds and a buddy for a cursor.
+<h1 align="center">Mochi Terminal</h1>
+
+<p align="center">A Mac terminal with themes, backgrounds, typing sounds and a buddy for a cursor.</p>
+
+<p align="center">
+  <img src="docs/demo.gif" alt="Typing commands, changing the theme, buddy and background" width="720">
+</p>
+
+<p align="center"><sub>Recorded in the browser demo, which runs the app's own interface.</sub></p>
 
 ## Requirements
 Apple Silicon Mac, macOS 13+, Xcode Command Line Tools (`xcode-select --install`), Node.

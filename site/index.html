@@ -18,7 +18,32 @@
   nav b { margin-right:auto; padding-left:6px; }
   nav a { margin-left:18px; text-decoration:none; color:var(--soft); }
   h1, h2 { font-family:"Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; font-weight:400; letter-spacing:-.015em; }
-  h1 { font-size:clamp(42px, 7.4vw, 82px); line-height:1.02; max-width:13ch; padding-top:56px; }
+  header { display:grid; grid-template-columns:minmax(0, 1fr) 280px; gap:40px; align-items:center; padding-top:48px; }
+  h1 { font-size:clamp(40px, 5.8vw, 68px); line-height:1.08; min-height:2.16em; }
+  h1 em { color:var(--accent); }
+  .caret { display:inline-block; width:.07em; height:.82em; margin-left:.06em; vertical-align:-.06em; background:var(--accent); animation:caret 1s steps(1) infinite; }
+  @keyframes caret { 50% { opacity:0; } }
+
+  /* the mascot: watches the pointer, reacts, dozes off */
+  #mascot { border:0; background:none; text-align:center; color:var(--soft); -webkit-tap-highlight-color:transparent; }
+  #mascot .body { display:block; width:240px; height:255px; margin:0 auto; transform-origin:50% 100%; animation:breathe 3s ease-in-out infinite; }
+  #mascot svg { width:100%; height:100%; overflow:visible; filter:drop-shadow(0 18px 18px #18151f26); }
+  #mascot .face { display:none; }
+  #mascot[data-mood=idle] .idle, #mascot[data-mood=happy] .happy, #mascot[data-mood=sleep] .sleep { display:inline; }
+  #mascot .sleep text { fill:var(--accent); }
+  #mascot .eyes { transform-origin:16px 19px; animation:blink 4.5s infinite; }
+  #mascot[data-mood=happy] .body { animation:jump .5s ease-out 2; }
+  #mascot small { display:block; margin-top:14px; font-size:13px; }
+  @keyframes breathe { 50% { transform:scaleY(.96) scaleX(1.02); } }
+  @keyframes jump { 50% { transform:translateY(-26px); } }
+  @keyframes blink { 0%,93%,100% { transform:scaleY(1); } 96% { transform:scaleY(.1); } }
+
+  .reveal { opacity:0; transform:translateY(28px); transition:opacity .7s ease, transform .7s cubic-bezier(.2,.7,.2,1); }
+  .reveal.in { opacity:1; transform:none; }
+  dl > div { transition:padding .25s, border-color .25s; }
+  dl > div:hover { padding-left:10px; border-color:var(--ink); }
+  .install button, .tabs button { transition:transform .15s, border-color .15s; }
+  .install button:active, .tabs button:active { transform:scale(.95); }
   h2 { font-size:32px; line-height:1.2; }
   .lede { max-width:48ch; margin-top:22px; font-size:19px; color:var(--soft); }
   .install { display:flex; align-items:center; gap:12px; margin-top:34px; max-width:660px; padding:8px 8px 8px 18px; background:var(--ink); color:#f4f1ea; border-radius:10px; }
@@ -46,7 +71,11 @@
   @media (max-width:720px) {
     section { grid-template-columns:1fr; gap:20px; margin-top:72px; }
     dl > div { grid-template-columns:1fr; gap:2px; }
-    h1 { padding-top:28px; }
+    header { grid-template-columns:minmax(0, 1fr); padding-top:24px; }
+    #mascot { grid-row:1; }
+    #mascot .body { width:130px; height:138px; }
+    #mascot small { display:none; }
+    h1 { min-height:3.24em; }
   }
 </style>
 </head>
@@ -58,13 +87,19 @@
   </nav>
 
   <header>
-    <h1>A terminal with a little life in it.</h1>
+    <div>
+    <h1 aria-label="A terminal with a little life in it.">A terminal with<br><em id="typed" aria-hidden="true">a little life in it.</em><span class="caret" aria-hidden="true"></span></h1>
     <p class="lede">Mochi runs your own shell, with your own settings. It adds themes, backgrounds, typing sounds and a small companion that follows your cursor.</p>
     <div class="install">
       <code id="cmd">curl -fsSL https://your-domain/install.sh | bash</code>
       <button id="copy" type="button">Copy</button>
     </div>
     <p class="note">Free, and only about 1.3 MB. For Apple Silicon Macs (M1 or newer) on macOS 13 or later. Paste into Terminal and press Return.</p>
+    </div>
+    <button id="mascot" type="button" data-mood="idle" aria-label="Change the mascot">
+      <span class="body"></span>
+      <small>Click to meet the others</small>
+    </button>
   </header>
 
   <div class="demo" id="try">
@@ -108,17 +143,74 @@
   <footer>Made for fun. Sounds: <a href="https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes">Keyboard Soundpack 1</a> by unicae games and <a href="https://opengameart.org/content/the-free-firearm-sound-library">The Free Firearm Sound Library</a>, both CC0.</footer>
 </div>
 
+<script src="assets/buddies.js"></script>
 <script>
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// mascot
+const mascot = document.getElementById('mascot'), body = mascot.querySelector('.body');
+const names = Object.keys(buddies);
+let which = 0, moodTimer, sleepTimer;
+const show = () => body.innerHTML = buddies[names[which]];
+function mood(name, ms) {
+  mascot.dataset.mood = name;
+  clearTimeout(moodTimer);
+  if (ms) moodTimer = setTimeout(() => mood('idle'), ms);
+}
+function awake() {
+  if (mascot.dataset.mood === 'sleep') mood('idle');
+  clearTimeout(sleepTimer);
+  sleepTimer = setTimeout(() => mood('sleep'), 15000);
+}
+mascot.onclick = () => { which = (which + 1) % names.length; show(); mood('happy', 1100); awake(); };
+addEventListener('pointermove', e => {
+  awake();
+  const r = body.getBoundingClientRect();
+  const dx = e.clientX - (r.x + r.width / 2), dy = e.clientY - (r.y + r.height / 2);
+  const far = Math.max(Math.hypot(dx, dy), 220);                 // eyes move at most 1.6 units
+  body.querySelector('.idle')?.setAttribute('transform', `translate(${dx / far * 1.6} ${dy / far * 1.6})`);
+});
+addEventListener('scroll', awake, { passive:true });
+show(); awake();
+
+// headline: types a phrase, holds it, then swaps in the next
+const phrases = ['a little life in it.', 'someone cheering you on.', 'keys that go clack.', 'a face at the cursor.'];
+const typed = document.getElementById('typed');
+let phrase = 0, length = phrases[0].length, deleting = true;
+function typing() {
+  length += deleting ? -1 : 1;
+  typed.textContent = phrases[phrase].slice(0, length);
+  let wait = deleting ? 30 : 65;
+  if (!length) { deleting = false; phrase = (phrase + 1) % phrases.length; wait = 300; }
+  else if (!deleting && length === phrases[phrase].length) { deleting = true; wait = 2600; }
+  setTimeout(typing, wait);
+}
+if (!still) setTimeout(typing, 2600);
+
+// sections ease in; the demo plays only while it is on screen
+const demo = document.getElementById('demo');
+if (!still) {
+  const appear = new IntersectionObserver(entries => {
+    for (const e of entries) if (e.isIntersecting) { e.target.classList.add('in'); appear.unobserve(e.target); }
+  }, { threshold:.12 });
+  for (const el of document.querySelectorAll('.demo, section')) { el.classList.add('reveal'); appear.observe(el); }
+  let visible = false;
+  const tell = () => demo.contentWindow.postMessage({ auto:visible }, '*');
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; tell(); }, { threshold:.5 }).observe(demo);
+  demo.addEventListener('load', tell);
+}
+
 const cmd = document.getElementById('cmd'), copy = document.getElementById('copy');
 if (location.protocol.startsWith('http'))                  // the command matches wherever the site is hosted
   cmd.textContent = `curl -fsSL ${new URL('install.sh', location.href).href} | bash`;
 copy.onclick = async () => {
+  mood('happy', 1100);
   try { await navigator.clipboard.writeText(cmd.textContent); copy.textContent = 'Copied'; }
   catch { getSelection().selectAllChildren(cmd); copy.textContent = 'Press ⌘C'; }
   setTimeout(() => copy.textContent = 'Copy', 2000);
 };
 for (const button of document.querySelectorAll('.tabs button')) button.onclick = () => {
-  const demo = document.getElementById('demo');
+  mood('happy', 900);
   demo.focus({ preventScroll:true });
   demo.contentWindow.postMessage({ run:button.textContent }, '*');
 };

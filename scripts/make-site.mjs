@@ -37,6 +37,8 @@ swap('node_modules/@xterm/addon-fit/lib/addon-fit.js', 'addon-fit.js');
 swap('<script src="sounds.js"></script>', '<script src="sounds.js"></script>\n<script src="web-shell.js"></script>');
 swap("mood('idle');\nterm.focus();", "mood('idle');");     // don't scroll the website to the demo on load
 writeFileSync('site/demo/index.html', page);
+const art = page.slice(page.indexOf('const faces'), page.indexOf('const saved'));
+writeFileSync('site/assets/buddies.js', `const buddies = (() => { ${art}; return buddies; })();\n`);
 
 console.log(`site/ is ready. The installer downloads ${url}`);
 if (external) console.log(`Upload ${zip} there.`);

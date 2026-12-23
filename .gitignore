@@ -4,3 +4,4 @@ dist/
 site/*.zip
 site/install.sh
 site/demo/
+site/assets/buddies.js
