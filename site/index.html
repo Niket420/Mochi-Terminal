@@ -53,7 +53,43 @@
   .install button { padding:7px 16px; border:0; border-radius:6px; background:#f4f1ea; color:var(--ink); }
   .note { margin-top:12px; font-size:14px; color:var(--soft); }
   .demo { margin-top:64px; }
-  iframe { display:block; width:100%; height:520px; border:0; border-radius:12px; background:#14112b; box-shadow:0 30px 60px -30px #18151f80; }
+  /* a little desktop for the terminal to live on */
+  .desktop { --rim:#5fd4c8; position:relative; height:640px; overflow:hidden; border:12px solid #121016; border-radius:22px 22px 6px 6px; user-select:none; color:#fff;
+             box-shadow:0 30px 60px -30px #18151f80; background:radial-gradient(120% 80% at 70% 20%, #17171c, #040405 70%); }
+  .desktop .edge { fill:none; stroke:var(--rim); stroke-width:1.5; vector-effect:non-scaling-stroke; opacity:.55; transition:stroke .8s; }
+  /* the lid's hinge and the camera notch */
+  .laptop-base { height:16px; margin:0 -22px; border-radius:2px 2px 16px 16px; background:linear-gradient(#d8d5de, #9d99a8); position:relative; }
+  .laptop-base::after { content:""; position:absolute; left:50%; top:0; width:120px; height:6px; transform:translateX(-50%); border-radius:0 0 8px 8px; background:#8b8796; }
+  .notch { position:absolute; z-index:2; top:0; left:50%; width:132px; height:19px; transform:translateX(-50%); border-radius:0 0 10px 10px; background:#121016; }
+  .desktop > svg { position:absolute; inset:0; width:100%; height:100%; }
+  .menubar { position:relative; display:flex; gap:18px; align-items:center; height:28px; padding:0 14px; font-size:12.5px; background:#1c1c20b0; backdrop-filter:blur(14px); }
+  .menubar time { white-space:nowrap; }
+  .menubar .apple { font:15px -apple-system, BlinkMacSystemFont, sans-serif; }
+  .status { margin-left:auto; display:flex; align-items:center; gap:14px; }
+  .files { position:absolute; top:48px; right:18px; display:grid; gap:14px; }
+  .files button, .dock button { border:0; background:none; color:inherit; }
+  .files button { width:76px; font-size:12px; text-shadow:0 1px 3px #0009; }
+  .files button::before { content:""; display:block; width:34px; height:42px; margin:0 auto 4px; border-radius:4px 12px 4px 4px; box-shadow:0 3px 8px #0003;
+                          background:repeating-linear-gradient(#0000 0 6px, #b9b3c9 6px 8px) center / 20px 24px no-repeat, #fff; }
+  .window { position:absolute; left:calc(50% - 330px); top:74px; width:660px; height:420px; border-radius:11px; overflow:hidden; background:#14112b;
+            box-shadow:0 28px 60px -10px #0008, 0 0 0 1px #ffffff30; transition:transform .35s cubic-bezier(.3,.8,.3,1), opacity .25s, width .3s, height .3s; }
+  .window.away { transform:translateY(420px) scale(.08); opacity:0; pointer-events:none; }
+  .window.big { left:12px !important; top:40px !important; width:calc(100% - 24px); height:490px; }
+  .window.dragging { transition:none; }
+  .window.dragging iframe { pointer-events:none; }
+  iframe { display:block; width:100%; height:100%; border:0; }
+  .grab { position:absolute; top:0; left:0; right:48px; height:38px; cursor:grab; touch-action:none; }
+  .lights { position:absolute; top:13px; left:14px; display:flex; gap:8px; }
+  .lights button { width:12px; height:12px; border:0; border-radius:50%; }
+  .dock { position:absolute; left:50%; bottom:12px; transform:translateX(-50%); display:flex; gap:6px; padding:8px 10px; border-radius:18px; background:#ffffff1c; border:1px solid #ffffff1f; backdrop-filter:blur(14px); }
+  .dock button { width:46px; height:46px; padding:0; display:grid; place-items:center; border-radius:11px; transition:transform .18s; font-size:24px; }
+  .dock button:hover { transform:translateY(-8px) scale(1.12); }
+  .dock img { width:56px; height:56px; }
+  .dock svg { width:32px; height:34px; overflow:visible; }
+  .dock .face { display:none; }
+  .dock .idle { display:inline; }
+  .dock .tile { background:#1c1c21; box-shadow:0 4px 10px #0004; }
+  .dock i { width:20px; height:20px; border-radius:50%; background:conic-gradient(#a48bff, #ff8fc7, #ff9e5e, #a6e36e, #4fd6e8, #a48bff); }
   .demo .note { text-align:center; margin-top:18px; }
   .tabs { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-top:12px; }
   .tabs button { padding:4px 14px; border:1px solid var(--line); border-radius:99px; background:none; font:13px/1.8 ui-monospace, Menlo, monospace; }
@@ -66,6 +102,28 @@
   ol { padding-left:20px; }
   li { margin-bottom:10px; padding-left:6px; }
   section p + p, ol + p { margin-top:18px; }
+  .sounds { display:grid; grid-template-columns:1fr 1fr; column-gap:28px; }
+  .sounds button { display:grid; grid-template-columns:26px 1fr; column-gap:14px; align-items:center; padding:16px 4px; text-align:left; color:inherit; background:none; border:0; border-bottom:1px solid var(--line); transition:border-color .25s, padding .25s; }
+  .sounds button:hover { border-color:var(--ink); padding-left:10px; }
+  .sounds strong { font-size:16px; }
+  .sounds span { grid-column:2; color:var(--soft); line-height:1.4; }
+  .sounds i { grid-row:span 2; display:flex; align-items:flex-end; gap:3px; height:20px; }
+  .sounds i b { width:3px; height:6px; border-radius:2px; background:var(--accent); }
+  .sounds .playing i b { animation:level .4s ease-in-out infinite alternate; }
+  .sounds i b:nth-child(2) { height:12px; animation-delay:-.3s !important; }
+  .sounds i b:nth-child(3) { height:9px; animation-delay:-.15s !important; }
+  @keyframes level { to { height:20px; } }
+  @media (max-width:720px) { .sounds { grid-template-columns:1fr; } }
+  @media (max-width:760px) {
+    .desktop { height:560px; border-width:8px; }
+    .laptop-base { margin:0 -8px; }
+    .menubar .menu, .status, .notch { display:none; }
+    .menubar time { margin-left:auto; }
+    .files { display:none; }
+    .window, .window.big { left:8px !important; top:40px !important; width:calc(100% - 16px); height:410px; }
+    .grab { cursor:default; pointer-events:none; }
+  }
+  @media (max-width:520px) { nav a { display:none; } }
   footer { margin-top:104px; padding:28px 0 44px; border-top:1px solid var(--line); font-size:14px; color:var(--soft); }
   :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
   @media (max-width:720px) {
@@ -83,7 +141,7 @@
 <div class="wrap">
   <nav>
     <img src="assets/icon.png" alt=""><b>Mochi Terminal</b>
-    <a href="#try">Try it</a><a href="#features">Features</a><a href="#install">Installing</a>
+    <a href="#try">Try it</a><a href="#sounds">Sounds</a><a href="#features">Features</a><a href="#install">Installing</a>
   </nav>
 
   <header>
@@ -103,7 +161,51 @@
   </header>
 
   <div class="demo" id="try">
-    <iframe id="demo" src="demo/index.html" title="Interactive Mochi Terminal demo"></iframe>
+    <div class="desktop">
+      <svg viewBox="0 0 1000 600" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="fold-a" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#2a2a32"/><stop offset=".5" stop-color="#0c0c0f"/><stop offset="1" stop-color="#040405"/></linearGradient>
+          <linearGradient id="fold-b" x1="1" y1="0" x2="0" y2="1"><stop stop-color="#34343e"/><stop offset=".45" stop-color="#111115"/><stop offset="1" stop-color="#050506"/></linearGradient>
+        </defs>
+        <path d="M0 250C190 130 340 190 500 330S800 520 1000 420V600H0Z" fill="url(#fold-a)"/>
+        <path class="edge" d="M0 250C190 130 340 190 500 330S800 520 1000 420"/>
+        <path d="M1000 150C820 120 690 250 590 390S330 590 120 600H1000Z" fill="url(#fold-b)"/>
+        <path class="edge" d="M1000 150C820 120 690 250 590 390S330 590 120 600"/>
+        <path d="M0 460C180 400 330 470 460 600H0Z" fill="url(#fold-b)"/>
+        <path class="edge" d="M0 460C180 400 330 470 460 600"/>
+      </svg>
+      <span class="notch" aria-hidden="true"></span>
+      <div class="menubar">
+        <span class="apple" aria-hidden="true">&#xF8FF;</span><b>Mochi Terminal</b>
+        <span class="menu">Shell</span><span class="menu">Edit</span><span class="menu">View</span><span class="menu">Window</span><span class="menu">Help</span>
+        <span class="status" aria-hidden="true">
+          <svg width="24" height="12" viewBox="0 0 24 12"><rect x=".5" y=".5" width="20" height="11" rx="3" fill="none" stroke="currentColor" opacity=".6"/><rect x="2" y="2" width="13" height="8" rx="1.5" fill="currentColor"/><path d="M22 4v4q1.6-.4 1.6-2T22 4z" fill="currentColor" opacity=".6"/></svg>
+          <svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M1.5 4.2q6.500-5.800 13 0M4.2 7q3.800-3.300 7.600 0"/><circle cx="8" cy="10" r="1" fill="currentColor"/></svg>
+          <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="5.400" cy="5.400" r="4"/><path d="M8.500 8.500l3.300 3.300"/></svg>
+          <svg width="14" height="12" viewBox="0 0 14 12" fill="none" stroke="currentColor" stroke-width="1.2"><rect x=".6" y=".6" width="12.800" height="4.400" rx="2.200"/><rect x=".6" y="7" width="12.800" height="4.400" rx="2.200"/><circle cx="4" cy="2.800" r="1.300" fill="currentColor"/><circle cx="10" cy="9.200" r="1.300" fill="currentColor"/></svg>
+        </span><time id="clock"></time>
+      </div>
+      <div class="files">
+        <button type="button" data-run="cat notes.txt">notes.txt</button>
+        <button type="button" data-run="cat todo.txt">todo.txt</button>
+      </div>
+      <div class="window" id="window">
+        <iframe id="demo" src="demo/index.html" title="Interactive Mochi Terminal demo"></iframe>
+        <div class="grab" id="grab" title="Drag to move"></div>
+        <div class="lights">
+          <button type="button" data-window="away" style="background:#ff5f57" aria-label="Close window"></button>
+          <button type="button" data-window="away" style="background:#febc2e" aria-label="Minimise window"></button>
+          <button type="button" data-window="big" style="background:#28c840" aria-label="Enlarge window"></button>
+        </div>
+      </div>
+      <div class="dock">
+        <button type="button" id="open" title="Mochi Terminal" aria-label="Show terminal"><img src="assets/icon.png" alt=""></button>
+        <button type="button" class="tile" id="next-buddy" title="Next buddy" aria-label="Next buddy"></button>
+        <button type="button" class="tile" id="next-theme" title="Next theme" aria-label="Next theme"><i></i></button>
+        <button type="button" class="tile" id="to-sounds" title="Sounds" aria-label="Go to sounds">🎧</button>
+      </div>
+    </div>
+    <div class="laptop-base" aria-hidden="true"></div>
     <p class="note">Click inside and type, or try one of these. It's a practice shell and can't touch your computer.</p>
     <div class="tabs">
       <button type="button">theme sakura</button>
@@ -114,6 +216,18 @@
       <button type="button">help</button>
     </div>
   </div>
+
+  <section id="sounds">
+    <h2>Hear the keys</h2>
+    <div class="sounds">
+      <button type="button" data-sound="Mechanical" aria-label="Play Mechanical"><i aria-hidden="true"><b></b><b></b><b></b><b></b></i><strong>Mechanical</strong><span>Real key presses, recorded from a Cherry keyboard</span></button>
+      <button type="button" data-sound="Typewriter" aria-label="Play Typewriter"><i aria-hidden="true"><b></b><b></b><b></b><b></b></i><strong>Typewriter</strong><span>A clack on every key and a bell on Enter</span></button>
+      <button type="button" data-sound="Machine gun" aria-label="Play Machine gun"><i aria-hidden="true"><b></b><b></b><b></b><b></b></i><strong>Machine gun</strong><span>Recorded shots, with a burst on Enter</span></button>
+      <button type="button" data-sound="Laser" aria-label="Play Laser"><i aria-hidden="true"><b></b><b></b><b></b><b></b></i><strong>Laser</strong><span>Arcade pew on every key</span></button>
+      <button type="button" data-sound="Bubbles" aria-label="Play Bubbles"><i aria-hidden="true"><b></b><b></b><b></b><b></b></i><strong>Bubbles</strong><span>Soft pops that rise on Enter</span></button>
+      <button type="button" data-sound="Squeaky toy" aria-label="Play Squeaky toy"><i aria-hidden="true"><b></b><b></b><b></b><b></b></i><strong>Squeaky toy</strong><span>Exactly as silly as it sounds</span></button>
+    </div>
+  </section>
 
   <section id="features">
     <h2>What's inside</h2>
@@ -140,7 +254,7 @@
     </div>
   </section>
 
-  <footer>Made for fun. Sounds: <a href="https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes">Keyboard Soundpack 1</a> by unicae games and <a href="https://opengameart.org/content/the-free-firearm-sound-library">The Free Firearm Sound Library</a>, both CC0.</footer>
+  <footer>Not affiliated with Apple. Made for fun. Sounds: <a href="https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes">Keyboard Soundpack 1</a> by unicae games and <a href="https://opengameart.org/content/the-free-firearm-sound-library">The Free Firearm Sound Library</a>, both CC0.</footer>
 </div>
 
 <script src="assets/buddies.js"></script>
@@ -199,6 +313,55 @@ if (!still) {
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; tell(); }, { threshold:.5 }).observe(demo);
   demo.addEventListener('load', tell);
 }
+
+// the desktop around the demo
+const box = document.getElementById('window'), grab = document.getElementById('grab');
+const run = text => {
+  box.classList.remove('away');
+  demo.focus({ preventScroll:true });
+  demo.contentWindow.postMessage({ run:text }, '*');
+};
+for (const b of document.querySelectorAll('[data-run]')) b.onclick = () => run(b.dataset.run);
+for (const b of document.querySelectorAll('[data-window]')) b.onclick = () => box.classList.toggle(b.dataset.window);
+document.getElementById('open').onclick = () => box.classList.remove('away');
+let buddyAt = 0, themeAt = 0;
+document.getElementById('next-buddy').innerHTML = buddies.Hana;
+document.getElementById('next-buddy').onclick = () => run('buddy ' + names[++buddyAt % names.length]);
+document.getElementById('next-theme').onclick = () => run('theme ' + ['Midnight','Sakura','Matcha','Sunset','Ocean'][++themeAt % 5]);
+document.getElementById('to-sounds').onclick = () => document.getElementById('sounds').scrollIntoView({ behavior:still ? 'auto' : 'smooth' });
+grab.onpointerdown = e => {
+  if (box.classList.contains('big')) return;
+  const desk = box.parentElement, fromX = e.clientX - box.offsetLeft, fromY = e.clientY - box.offsetTop;
+  grab.setPointerCapture(e.pointerId);
+  box.classList.add('dragging');
+  grab.onpointermove = m => {
+    box.style.left = Math.min(desk.clientWidth - 80, Math.max(80 - box.offsetWidth, m.clientX - fromX)) + 'px';
+    box.style.top = Math.min(desk.clientHeight - 100, Math.max(28, m.clientY - fromY)) + 'px';
+  };
+  grab.onpointerup = grab.onpointercancel = () => { grab.onpointermove = null; box.classList.remove('dragging'); };
+};
+const clock = () => document.getElementById('clock').textContent = new Date().toLocaleString([], { weekday:'short', day:'numeric', month:'short', hour:'numeric', minute:'2-digit' });
+clock(); setInterval(clock, 15000);
+
+// the light on the wallpaper follows the terminal's theme, always in a contrasting colour
+const rims = { Midnight:'#5fd4c8', Sakura:'#6fb8ff', Matcha:'#ff8d7a', Sunset:'#7c9dff', Ocean:'#ffb35c' };
+const desktop = document.querySelector('.desktop');
+addEventListener('message', e => {
+  if (e.source === demo.contentWindow && Object.hasOwn(rims, e.data?.theme)) desktop.style.setProperty('--rim', rims[e.data.theme]);
+});
+// the logo glyph only exists in Apple's fonts
+if (!/Mac|iPhone|iPad/.test(navigator.platform)) document.querySelector('.apple').textContent = '●';
+
+let playing;
+for (const button of document.querySelectorAll('[data-sound]')) button.onclick = () => {
+  const name = button.dataset.sound;
+  // calling the demo directly keeps the click's permission to play audio; the message is for pages opened as files
+  try { demo.contentWindow.hear(name); } catch { demo.contentWindow.postMessage({ hear:name }, '*'); }
+  clearTimeout(playing);
+  for (const other of document.querySelectorAll('[data-sound]')) other.classList.toggle('playing', other === button);
+  playing = setTimeout(() => button.classList.remove('playing'), 1400);
+  mood('happy', 900);
+};
 
 const cmd = document.getElementById('cmd'), copy = document.getElementById('copy');
 if (location.protocol.startsWith('http'))                  // the command matches wherever the site is hosted

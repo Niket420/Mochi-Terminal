@@ -100,6 +100,21 @@
   addEventListener('pointerdown', takeOver, true);
   addEventListener('keydown', takeOver, true);
 
+  // lets the website's sound list play a pack: a short burst of typing, then Enter
+  let preview = [];
+  window.hear = name => {
+    takeOver();
+    preview.forEach(clearTimeout);
+    state.sound = name;
+    apply();
+    play('key');                                   // first one right away, while the click still counts
+    preview = [120, 230, 370, 470, 600, 720].map(ms => setTimeout(play, ms, 'key'));
+    preview.push(setTimeout(play, 980, 'enter'));
+  };
+
+  new MutationObserver(() => parent.postMessage({ theme:state.theme }, '*'))
+    .observe(document.documentElement, { attributes:true, attributeFilter:['style'] });
+
   window.shell = {
     start(c) { cols = c; say('This is a practice shell in your browser. Type \x1b[1mhelp\x1b[0m and press Return.\n'); newPrompt(); },
     write: input,
@@ -110,6 +125,7 @@
   // the buttons on the website type commands for the visitor
   addEventListener('message', e => {
     if (e.source !== parent) return;
+    if (e.data?.hear) return window.hear(e.data.hear);
     if (e.data?.auto === false) return pause();
     if (e.data?.auto) { if (!touched && !timer) timer = setTimeout(autoplay, 900); return; }
     if (typeof e.data?.run !== 'string') return;
