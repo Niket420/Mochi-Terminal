@@ -12,6 +12,11 @@
 
 <p align="center"><sub>Recorded in the browser demo, which runs the app's own interface.</sub></p>
 
+## Install
+    curl -fsSL https://niket420.github.io/terminal-UI/install.sh | bash
+
+Apple Silicon Macs on macOS 13 or later.
+
 ## Requirements
 Apple Silicon Mac, macOS 13+, Xcode Command Line Tools (`xcode-select --install`), Node.
 
@@ -19,7 +24,7 @@ Apple Silicon Mac, macOS 13+, Xcode Command Line Tools (`xcode-select --install`
     npm install
     npm start                              # build and open the app
     npm run dist                           # build dist/Mochi-Terminal-arm64.zip
-    npm run site -- https://your-domain    # then upload site/
+    npm run publish-site                   # build and put the website on GitHub Pages
 
 ## How it fits together
 - `native/main.swift` is the Mac window and runs your shell

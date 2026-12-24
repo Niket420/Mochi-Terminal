@@ -6,7 +6,8 @@
   "scripts": {
     "start": "scripts/build.sh && open -n \"dist/Mochi Terminal.app\"",
     "dist": "scripts/build.sh",
-    "site": "node scripts/make-site.mjs"
+    "site": "node scripts/make-site.mjs",
+    "publish-site": "scripts/publish.sh"
   },
   "dependencies": {
     "@xterm/addon-fit": "^0.11.0",
