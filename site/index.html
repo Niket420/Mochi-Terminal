@@ -54,10 +54,6 @@
   .install code::before { content:"$ "; color:#9d8cff; user-select:none; }
   button { font:inherit; font-size:14px; cursor:pointer; }
   .install button { min-width:104px; padding:6px 16px; border:0; border-radius:7px; background:#f4f1ea; color:var(--ink); font-weight:600; }
-  .steps { display:flex; flex-wrap:wrap; gap:10px 24px; max-width:660px; margin-top:16px; padding:0; list-style:none; counter-reset:step; font-size:14px; }
-  .steps li { display:flex; align-items:center; gap:8px; margin:0; padding:0; counter-increment:step; }
-  .steps li::before { content:counter(step); display:grid; place-items:center; width:20px; height:20px; border:1px solid var(--line); border-radius:50%; font-size:11px; font-weight:600; color:var(--accent); }
-  kbd { padding:1px 6px; border:1px solid var(--line); border-bottom-width:2px; border-radius:5px; font:12px/1.5 -apple-system, BlinkMacSystemFont, sans-serif; }
   .note { margin-top:12px; font-size:14px; color:var(--soft); }
   .demo { margin-top:64px; }
   /* a little desktop for the terminal to live on */
@@ -162,11 +158,6 @@
       </div>
       <pre aria-labelledby="install-label"><code id="cmd">curl -fsSL https://niket420.github.io/Mochi-Terminal/install.sh | bash</code></pre>
     </div>
-    <ol class="steps">
-      <li>Copy the command</li>
-      <li><span>Open Terminal (<kbd>⌘ Space</kbd>, type “Terminal”)</span></li>
-      <li><span>Paste with <kbd>⌘ V</kbd>, press <kbd>Return</kbd></span></li>
-    </ol>
     <p class="note">Free, about 2 MB. For Apple Silicon Macs (M1 or newer) on macOS 13 or later.</p>
     </div>
     <button id="mascot" type="button" data-mood="idle" aria-label="Change the mascot">
