@@ -13,7 +13,7 @@
 <p align="center"><sub>Recorded in the browser demo, which runs the app's own interface.</sub></p>
 
 ## Install
-    curl -fsSL https://niket420.github.io/terminal-UI/install.sh | bash
+    curl -fsSL https://niket420.github.io/Mochi-Terminal/install.sh | bash
 
 Apple Silicon Macs on macOS 13 or later.
 
