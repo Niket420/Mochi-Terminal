@@ -112,6 +112,23 @@
     preview.push(setTimeout(play, 980, 'enter'));
   };
 
+  // the website's command buttons: type the command out, with the typing sound
+  let typing = [];
+  window.typeOut = command => {
+    takeOver();
+    typing.forEach(clearTimeout);
+    term.focus();
+    line = ''; pos = 0; redraw();
+    const press = key => {
+      play(key === '\r' ? 'enter' : 'key');
+      input(key);
+      mood(key === '\r' ? document.getElementById('pet').dataset.mood : 'typing', 500);
+    };
+    const [first, ...rest] = [...command, '\r'];
+    press(first);                                  // right away, while the click still allows sound
+    typing = rest.map((key, i) => setTimeout(press, (i + 1) * 85, key));
+  };
+
   new MutationObserver(() => parent.postMessage({ theme:state.theme }, '*'))
     .observe(document.documentElement, { attributes:true, attributeFilter:['style'] });
 
@@ -129,10 +146,6 @@
     if (e.data?.auto === false) return pause();
     if (e.data?.auto) { if (!touched && !timer) timer = setTimeout(autoplay, 900); return; }
     if (typeof e.data?.run !== 'string') return;
-    takeOver();
-    term.focus();
-    line = ''; pos = 0; redraw();
-    input(e.data.run.slice(0, 100) + '\r');
-    mood(document.getElementById('pet').dataset.mood, 1100);
+    window.typeOut(e.data.run.slice(0, 100));
   });
 })();

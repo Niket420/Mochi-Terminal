@@ -212,7 +212,7 @@
       </div>
     </div>
     <div class="laptop-base" aria-hidden="true"></div>
-    <p class="note">Click inside and type, or try one of these. It's a practice shell and can't touch your computer.</p>
+    <p class="note">Turn your sound on, then click inside and type, or try one of these. It's a practice shell and can't touch your computer.</p>
     <div class="tabs">
       <button type="button">theme sakura</button>
       <button type="button">background sunset</button>
@@ -325,7 +325,8 @@ const box = document.getElementById('window'), grab = document.getElementById('g
 const run = text => {
   box.classList.remove('away');
   demo.focus({ preventScroll:true });
-  demo.contentWindow.postMessage({ run:text }, '*');
+  // calling the demo directly keeps the click's permission to play audio; the message is for pages opened as files
+  try { demo.contentWindow.typeOut(text); } catch { demo.contentWindow.postMessage({ run:text }, '*'); }
 };
 for (const b of document.querySelectorAll('[data-run]')) b.onclick = () => run(b.dataset.run);
 for (const b of document.querySelectorAll('[data-window]')) b.onclick = () => box.classList.toggle(b.dataset.window);
@@ -380,8 +381,7 @@ copy.onclick = async () => {
 };
 for (const button of document.querySelectorAll('.tabs button')) button.onclick = () => {
   mood('happy', 900);
-  demo.focus({ preventScroll:true });
-  demo.contentWindow.postMessage({ run:button.textContent }, '*');
+  run(button.textContent);
 };
 </script>
 </body>
