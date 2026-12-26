@@ -21,7 +21,8 @@ writeFileSync('site/install.sh', readFileSync('scripts/install.template.sh', 'ut
 // the browser demo is the app's own page with a practice shell behind it
 rmSync('site/demo', { recursive:true, force:true });
 mkdirSync('site/demo');
-for (const f of ['node_modules/@xterm/xterm/lib/xterm.js', 'node_modules/@xterm/xterm/css/xterm.css', 'node_modules/@xterm/addon-fit/lib/addon-fit.js'])
+for (const f of ['node_modules/@xterm/xterm/lib/xterm.js', 'node_modules/@xterm/xterm/css/xterm.css', 'node_modules/@xterm/addon-fit/lib/addon-fit.js',
+  'node_modules/@xterm/addon-webgl/lib/addon-webgl.js'])
   copyFileSync(f, `site/demo/${f.split('/').pop()}`);
 copyFileSync('node_modules/@xterm/xterm/LICENSE', 'site/demo/xterm-LICENSE.txt');
 copyFileSync('sounds.js', 'site/demo/sounds.js');
@@ -34,6 +35,7 @@ const swap = (from, to) => {
 swap('node_modules/@xterm/xterm/css/xterm.css', 'xterm.css');
 swap('node_modules/@xterm/xterm/lib/xterm.js', 'xterm.js');
 swap('node_modules/@xterm/addon-fit/lib/addon-fit.js', 'addon-fit.js');
+swap('node_modules/@xterm/addon-webgl/lib/addon-webgl.js', 'addon-webgl.js');
 swap('<script src="sounds.js"></script>', '<script src="sounds.js"></script>\n<script src="web-shell.js"></script>');
 swap("mood('idle');\nterm.focus();", "mood('idle');");     // don't scroll the website to the demo on load
 writeFileSync('site/demo/index.html', page);

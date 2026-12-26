@@ -24,11 +24,12 @@ Apple Silicon Mac, macOS 13+, Xcode Command Line Tools (`xcode-select --install`
     npm install
     npm start                              # build and open the app
     npm run dist                           # build dist/Mochi-Terminal-arm64.zip
-    npm run publish-site                   # build and put the website on GitHub Pages
+    npm run publish-site -- v0.3.0         # release the app and publish the website
+    npm run downloads                      # download count per version
 
 ## How it fits together
-- `native/main.swift` is the Mac window and runs your shell
-- `index.html` draws the terminal (xterm.js), buddy, themes and sounds
+- `native/main.swift` is the Mac window: a native terminal ([SwiftTerm](https://github.com/migueldeicaza/SwiftTerm), drawn on the graphics chip) that runs your shell
+- `index.html` draws the wallpaper, buddy, settings and sounds behind it; in the website demo it draws the terminal too (xterm.js)
 - `shell/` tells the app whether each zsh command succeeded
 - `scripts/web-shell.js` is the practice shell for the website demo
 

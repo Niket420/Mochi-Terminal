@@ -130,6 +130,7 @@
 
 <script src="node_modules/@xterm/xterm/lib/xterm.js"></script>
 <script src="node_modules/@xterm/addon-fit/lib/addon-fit.js"></script>
+<script src="node_modules/@xterm/addon-webgl/lib/addon-webgl.js"></script>
 <script src="sounds.js"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -180,7 +181,15 @@ const buddies = {
 const saved = (() => { try { return JSON.parse(localStorage.mochi); } catch { return {}; } })();
 const state = { theme:'Midnight', scene:'Starry night', buddy:'Neko', dim:45, sound:'Mechanical', volume:60, image:null, pet:null, ...saved };
 
-const term = new Terminal({
+// In the Mac app the terminal itself is native, drawn above this page; the page tells it where to sit.
+// The website demo uses xterm.js inside the page.
+const native = !!window.webkit?.messageHandlers?.native;
+const post = (...message) => webkit.messageHandlers.native.postMessage(message);
+const term = native ? {
+  options: { set theme(t) { post('theme', t.foreground, themes[state.theme].bg, t.cursor); } },
+  focus: () => post('focus'),
+  writeln: text => post('print', text),
+} : new Terminal({
   allowTransparency:true, cursorBlink:false, cursorStyle:'underline', scrollback:5000,
   fontFamily:'Menlo, Consolas, monospace', fontSize:14, lineHeight:1.35,
 });
@@ -480,50 +489,82 @@ function mood(name, ms) {
   if (name === 'idle') sleepTimer = setTimeout(() => mood('sleep'), 12000);
 }
 
-// the real terminal
-const fit = new FitAddon.FitAddon();
-term.loadAddon(fit);
-term.open($('screen'));
-fit.fit();
-
-function follow() {
-  const screen = $('screen').querySelector('.xterm-screen').getBoundingClientRect();
-  const box = $('term').getBoundingClientRect();
-  const buffer = term.buffer.active;
-  const row = buffer.baseY + buffer.cursorY - buffer.viewportY;
-  const cellW = screen.width / term.cols, cellH = screen.height / term.rows;
-  const caret = $('caret');
-  // hidden when scrolled away, or when a full-screen program hides its cursor
-  caret.hidden = row >= term.rows || !!term._core.coreService?.isCursorHidden;
-  Object.assign(caret.style, {
-    left:screen.x - box.x + buffer.cursorX * cellW + 'px',
-    top:screen.y - box.y + row * cellH + 'px',
-    height:cellH + 'px',
-  });
-  const line = buffer.getLine(buffer.baseY + buffer.cursorY)?.translateToString(true) ?? '';
-  caret.classList.toggle('over', line.length > buffer.cursorX);
-}
-term.onRender(follow);
-term.onCursorMove(follow);
-term.onScroll(follow);
-term.onResize(({ cols, rows }) => shell.resize(cols, rows));
-new ResizeObserver(() => { fit.fit(); follow(); }).observe($('term'));
-
-term.onData(data => shell.write(data));
-term.onKey(({ domEvent:e }) => {
-  play(e.key === 'Enter' ? 'enter' : 'key');
+// called by the Mac app
+function nativeKey(enter) {
+  play(enter ? 'enter' : 'key');
   mood('typing', 500);
-});
-term.parser.registerOscHandler(133, data => {             // sent by shell/.zshrc when a command ends
-  const [kind, code] = data.split(';');
-  if (kind === 'D') code === '0' ? mood('happy', 1100) : mood('sad', 1600);
-  return true;
-});
+}
+function nativeCursor(x, y, height, over, hidden) {
+  const box = $('term').getBoundingClientRect();
+  const caret = $('caret');
+  caret.hidden = hidden;
+  Object.assign(caret.style, { left:x - box.x + 'px', top:y - box.y + 'px', height:height + 'px' });
+  caret.classList.toggle('over', over);
+}
+const togglePanel = () => showPanel($('panel').hidden);
+
+if (native) {
+  const rect = id => { const r = $(id).getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; };
+  const layout = () => post('layout', rect('screen'), $('panel').hidden ? [] : rect('panel'), $('eyes').open);
+  new ResizeObserver(layout).observe($('term'));
+  new ResizeObserver(layout).observe($('panel'));
+  new MutationObserver(layout).observe($('eyes'), { attributes:true, attributeFilter:['open'] });
+} else {
+  // the terminal inside the page
+  const fit = new FitAddon.FitAddon();
+  term.loadAddon(fit);
+  term.open($('screen'));
+  // draw with the graphics chip; where that isn't possible xterm keeps its slower built-in drawing
+  try {
+    const webgl = new WebglAddon.WebglAddon();
+    webgl.onContextLoss(() => webgl.dispose());
+    term.loadAddon(webgl);
+  } catch (error) { console.warn('No GPU drawing:', error); }
+  fit.fit();
+
+  function follow() {
+    const screen = $('screen').querySelector('.xterm-screen').getBoundingClientRect();
+    const box = $('term').getBoundingClientRect();
+    const buffer = term.buffer.active;
+    const row = buffer.baseY + buffer.cursorY - buffer.viewportY;
+    const cellW = screen.width / term.cols, cellH = screen.height / term.rows;
+    const caret = $('caret');
+    // hidden when scrolled away, or when a full-screen program hides its cursor
+    caret.hidden = row >= term.rows || !!term._core.coreService?.isCursorHidden;
+    Object.assign(caret.style, {
+      left:screen.x - box.x + buffer.cursorX * cellW + 'px',
+      top:screen.y - box.y + row * cellH + 'px',
+      height:cellH + 'px',
+    });
+    const line = buffer.getLine(buffer.baseY + buffer.cursorY)?.translateToString(true) ?? '';
+    caret.classList.toggle('over', line.length > buffer.cursorX);
+  }
+  let following = 0;                                        // at most one buddy move per frame
+  const followSoon = () => following ||= requestAnimationFrame(() => { following = 0; follow(); });
+  term.onRender(followSoon);
+  term.onCursorMove(followSoon);
+  term.onScroll(followSoon);
+  term.onResize(({ cols, rows }) => shell.resize(cols, rows));
+  new ResizeObserver(() => { fit.fit(); follow(); }).observe($('term'));
+
+  term.onData(data => shell.write(data));
+  term.onKey(({ domEvent:e }) => {
+    play(e.key === 'Enter' ? 'enter' : 'key');
+    mood('typing', 500);
+  });
+  term.parser.registerOscHandler(133, data => {             // sent by shell/.zshrc when a command ends
+    const [kind, code] = data.split(';');
+    if (kind === 'D') code === '0' ? mood('happy', 1100) : mood('sad', 1600);
+    return true;
+  });
+}
 
 function showPanel(open) {
   $('panel').hidden = !open;
   $('gear').setAttribute('aria-expanded', open);
-  if (open) $('theme').focus(); else term.focus();
+  if (!open) return term.focus();
+  if (native) post('focusPage');
+  $('theme').focus();
 }
 $('gear').onclick = () => showPanel($('panel').hidden);
 $('term').addEventListener('pointerdown', () => { if (!$('panel').hidden) showPanel(false); });
@@ -536,8 +577,10 @@ addEventListener('keydown', e => {
 
 apply();
 term.writeln('\x1b[2mMochi Terminal ✨  keys: unicae games (CC0) · gunshots: Free Firearm Sound Library (CC0)\x1b[0m');
-shell.onData(data => term.write(data));
-shell.start(term.cols, term.rows);
+if (!native) {
+  shell.onData(data => term.write(data));
+  shell.start(term.cols, term.rows);
+}
 mood('idle');
 term.focus();
 </script>

@@ -9,15 +9,15 @@ RES="$APP/Contents/Resources"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$RES"
 
-swiftc -O -target arm64-apple-macos13.0 ${SWIFTFLAGS:-} native/main.swift -o "$APP/Contents/MacOS/Mochi"
+swift build -c release --arch arm64 ${SWIFTFLAGS:-}
+BIN="$(swift build -c release --arch arm64 --show-bin-path)"
+cp "$BIN/Mochi" "$APP/Contents/MacOS/Mochi"
+strip -x "$APP/Contents/MacOS/Mochi"
+cp -R "$BIN/SwiftTerm_SwiftTerm.bundle" "$RES/"      # the graphics-chip shaders
 
 cp index.html sounds.js CREDITS.md "$RES/"
 cp -R shell "$RES/"
-for f in xterm/lib/xterm.js xterm/css/xterm.css addon-fit/lib/addon-fit.js; do
-  mkdir -p "$RES/node_modules/@xterm/$(dirname "$f")"
-  cp "node_modules/@xterm/$f" "$RES/node_modules/@xterm/$f"
-done
-cp node_modules/@xterm/xterm/LICENSE "$RES/xterm-LICENSE.txt"
+cp .build/checkouts/SwiftTerm/LICENSE "$RES/SwiftTerm-LICENSE.txt"
 
 icons=$(mktemp -d)/icon.iconset
 mkdir "$icons"
@@ -36,7 +36,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleExecutable</key><string>Mochi</string>
   <key>CFBundleIconFile</key><string>icon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>0.2.0</string>
+  <key>CFBundleShortVersionString</key><string>${VERSION:-0.2.0}</string>
   <key>CFBundleVersion</key><string>2</string>
   <key>LSMinimumSystemVersion</key><string>13.0</string>
   <key>NSHighResolutionCapable</key><true/>

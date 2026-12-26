@@ -7,10 +7,12 @@
     "start": "scripts/build.sh && open -n \"dist/Mochi Terminal.app\"",
     "dist": "scripts/build.sh",
     "site": "node scripts/make-site.mjs",
-    "publish-site": "scripts/publish.sh"
+    "publish-site": "scripts/publish.sh",
+    "downloads": "scripts/downloads.sh"
   },
   "dependencies": {
     "@xterm/addon-fit": "^0.11.0",
+    "@xterm/addon-webgl": "^0.19.0",
     "@xterm/xterm": "^6.0.0"
   }
 }
