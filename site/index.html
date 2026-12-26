@@ -46,11 +46,18 @@
   .install button:active, .tabs button:active { transform:scale(.95); }
   h2 { font-size:32px; line-height:1.2; }
   .lede { max-width:48ch; margin-top:22px; font-size:19px; color:var(--soft); }
-  .install { display:flex; align-items:center; gap:12px; margin-top:34px; max-width:660px; padding:8px 8px 8px 18px; background:var(--ink); color:#f4f1ea; border-radius:10px; }
-  .install code { flex:1; min-width:0; overflow-x:auto; white-space:nowrap; font:14px/2.4 ui-monospace, Menlo, monospace; }
-  .install code::before { content:"$ "; color:#9d8cff; }
+  .install { margin-top:32px; max-width:660px; overflow:hidden; background:var(--ink); color:#f4f1ea; border-radius:12px; box-shadow:0 22px 44px -26px #18151fb3; }
+  .install-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 10px 10px 18px; border-bottom:1px solid #ffffff17; }
+  .install-head span { font-size:13.5px; font-weight:600; }
+  .install pre { padding:16px 18px 18px; }
+  .install code { display:block; white-space:pre-wrap; overflow-wrap:anywhere; font:13.5px/1.7 ui-monospace, Menlo, monospace; }
+  .install code::before { content:"$ "; color:#9d8cff; user-select:none; }
   button { font:inherit; font-size:14px; cursor:pointer; }
-  .install button { padding:7px 16px; border:0; border-radius:6px; background:#f4f1ea; color:var(--ink); }
+  .install button { min-width:104px; padding:6px 16px; border:0; border-radius:7px; background:#f4f1ea; color:var(--ink); font-weight:600; }
+  .steps { display:flex; flex-wrap:wrap; gap:10px 24px; max-width:660px; margin-top:16px; padding:0; list-style:none; counter-reset:step; font-size:14px; }
+  .steps li { display:flex; align-items:center; gap:8px; margin:0; padding:0; counter-increment:step; }
+  .steps li::before { content:counter(step); display:grid; place-items:center; width:20px; height:20px; border:1px solid var(--line); border-radius:50%; font-size:11px; font-weight:600; color:var(--accent); }
+  kbd { padding:1px 6px; border:1px solid var(--line); border-bottom-width:2px; border-radius:5px; font:12px/1.5 -apple-system, BlinkMacSystemFont, sans-serif; }
   .note { margin-top:12px; font-size:14px; color:var(--soft); }
   .demo { margin-top:64px; }
   /* a little desktop for the terminal to live on */
@@ -149,10 +156,18 @@
     <h1 aria-label="A terminal with a little life in it.">A terminal with<br><em id="typed" aria-hidden="true">a little life in it.</em><span class="caret" aria-hidden="true"></span></h1>
     <p class="lede">Mochi runs your own shell, with your own settings. It adds themes, backgrounds, typing sounds and a small companion that follows your cursor.</p>
     <div class="install">
-      <code id="cmd">curl -fsSL https://your-domain/install.sh | bash</code>
-      <button id="copy" type="button">Copy</button>
+      <div class="install-head">
+        <span id="install-label">Paste this command into Terminal</span>
+        <button id="copy" type="button" aria-live="polite">Copy</button>
+      </div>
+      <pre aria-labelledby="install-label"><code id="cmd">curl -fsSL https://niket420.github.io/Mochi-Terminal/install.sh | bash</code></pre>
     </div>
-    <p class="note">Free, and only about 1.3 MB. For Apple Silicon Macs (M1 or newer) on macOS 13 or later. Paste into Terminal and press Return.</p>
+    <ol class="steps">
+      <li>Copy the command</li>
+      <li><span>Open Terminal (<kbd>⌘ Space</kbd>, type “Terminal”)</span></li>
+      <li><span>Paste with <kbd>⌘ V</kbd>, press <kbd>Return</kbd></span></li>
+    </ol>
+    <p class="note">Free, about 2 MB. For Apple Silicon Macs (M1 or newer) on macOS 13 or later.</p>
     </div>
     <button id="mascot" type="button" data-mood="idle" aria-label="Change the mascot">
       <span class="body"></span>
@@ -368,7 +383,7 @@ if (location.protocol.startsWith('http'))                  // the command matche
   cmd.textContent = `curl -fsSL ${new URL('install.sh', location.href).href} | bash`;
 copy.onclick = async () => {
   mood('happy', 1100);
-  try { await navigator.clipboard.writeText(cmd.textContent); copy.textContent = 'Copied'; }
+  try { await navigator.clipboard.writeText(cmd.textContent); copy.textContent = 'Copied ✓'; setTimeout(() => copy.textContent = 'Copy', 2000); }
   catch { getSelection().selectAllChildren(cmd); copy.textContent = 'Press ⌘C'; }
   setTimeout(() => copy.textContent = 'Copy', 2000);
 };
